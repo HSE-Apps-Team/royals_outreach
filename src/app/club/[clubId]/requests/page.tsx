@@ -1,3 +1,5 @@
+// Hour Requests page: loads the club's requests and categories and renders the review UI.
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";

@@ -1,5 +1,7 @@
 "use client";
 
+// Hours Progress UI: club totals by category and each student's progress toward their goals.
+
 import { useRef, useState } from "react";
 import ClubSectionHeader from "@/app/components/clubSectionHeader";
 import CategoryProgress from "@/app/components/categoryProgress";

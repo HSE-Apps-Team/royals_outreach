@@ -1,5 +1,7 @@
 "use client";
 
+// Student navigation items and the client nav that shows them.
+
 import { usePathname } from "next/navigation";
 import SideNav, { STUDENT_NAV_ITEMS, type SideNavUser } from "@/app/components/sideNav";
 import MobileNav from "@/app/components/MobileNav";

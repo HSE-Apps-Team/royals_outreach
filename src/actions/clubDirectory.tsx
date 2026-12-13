@@ -1,5 +1,8 @@
 "use server";
 
+// Server actions for the All Clubs directory (staff and admin): list clubs and staff, create and
+// delete clubs, assign sponsors.
+
 import { db } from "@/db";
 import {
   categoryData,

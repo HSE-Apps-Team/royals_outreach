@@ -1,5 +1,8 @@
 "use client";
 
+// Camera barcode scanner for event attendance. Reads student ID cards with ZXing and marks each
+// student, with pop-ups for walk ins and repeats.
+
 import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import SaveButton from "@/app/components/saveButton";

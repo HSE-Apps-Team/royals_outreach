@@ -1,3 +1,5 @@
+// Calendar-style month and day block for events.
+
 import React from "react";
 import "./eventDateBlock.css";
 import { eventDateParts } from "@/lib/eventFormat";

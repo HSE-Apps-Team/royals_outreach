@@ -1,5 +1,7 @@
 "use client";
 
+// Sign In link, or a profile button with a Log Out menu when signed in.
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import "bootstrap-icons/font/bootstrap-icons.css";

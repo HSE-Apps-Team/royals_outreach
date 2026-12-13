@@ -1,3 +1,5 @@
+// Heading row for a club panel section, with an optional action.
+
 import React from "react";
 import PageTitle from "./pageTitle";
 import "../css/club.css";

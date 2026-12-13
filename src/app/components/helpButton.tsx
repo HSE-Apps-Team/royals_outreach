@@ -1,5 +1,7 @@
 "use client";
 
+// Floating help button.
+
 import Link from "next/link";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "../css/components.css";

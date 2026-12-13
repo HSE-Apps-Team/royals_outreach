@@ -1,5 +1,7 @@
 "use client";
 
+// Checkbox list of what to include in an export.
+
 import React from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import Tabs from "./tabs";

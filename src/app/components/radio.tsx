@@ -1,5 +1,7 @@
 "use client";
 
+// Radio button group.
+
 import React, { useId } from "react";
 import "../css/components.css";
 

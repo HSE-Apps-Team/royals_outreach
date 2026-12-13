@@ -1,3 +1,5 @@
+// Small status pill (pending, approved, denied, info).
+
 import React from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "../css/components.css";

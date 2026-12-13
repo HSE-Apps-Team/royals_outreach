@@ -1,3 +1,5 @@
+// Staff home: the sponsor's assigned clubs as tiles.
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import BannerHeader from "@/app/components/bannerHeader";

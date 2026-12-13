@@ -1,5 +1,8 @@
 "use client";
 
+// Base modal: backdrop, focus, Escape to close and the header / body / footer frame every dialog
+// uses.
+
 import React, { useEffect, useId, useRef } from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "../css/components.css";

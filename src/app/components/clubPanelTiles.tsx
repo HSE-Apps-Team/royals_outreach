@@ -1,5 +1,7 @@
 "use client";
 
+// Grid of club tiles with icon and total hours.
+
 import React from "react";
 import SectionHead from "./sectionHead";
 import ClubCard from "./clubCard";

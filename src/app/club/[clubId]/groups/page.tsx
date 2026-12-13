@@ -1,3 +1,5 @@
+// Member Groups page: loads the club's groups and members, then renders the editor.
+
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import MemberGroupsUI from "./ui";

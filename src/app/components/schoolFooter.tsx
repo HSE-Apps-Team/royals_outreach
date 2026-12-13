@@ -1,3 +1,5 @@
+// Navy HSE footer with the lion head, school name and contact lines.
+
 import React from "react";
 import Image from "next/image";
 import "bootstrap-icons/font/bootstrap-icons.css";

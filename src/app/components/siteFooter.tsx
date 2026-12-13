@@ -1,3 +1,5 @@
+// Simple page footer with text and an optional link.
+
 import React from "react";
 import Link from "next/link";
 import "./siteFooter.css";

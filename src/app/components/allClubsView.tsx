@@ -1,5 +1,7 @@
 "use client";
 
+// Grid of club tiles linking into each club's panel.
+
 import PageTitle from "./pageTitle";
 import ClubDirectory, { type DirectoryStaff } from "./ClubDirectory";
 import "../css/staff.css";

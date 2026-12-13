@@ -1,3 +1,5 @@
+// Label and value list for detail views.
+
 import React from "react";
 import "./detailList.css";
 

@@ -1,3 +1,5 @@
+// Circular goal ring (SVG) with a center label.
+
 import React from "react";
 import "../css/components.css";
 

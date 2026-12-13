@@ -1,3 +1,5 @@
+// Content card with an optional title and action, as a plain heading or a blue title bar.
+
 import React from "react";
 import "../css/components.css";
 

@@ -1,3 +1,5 @@
+// School logo that links home.
+
 import Link from "next/link";
 import Image from "next/image";
 import royalsOutreachLogo from "../assets/logo.png";

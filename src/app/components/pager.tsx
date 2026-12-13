@@ -1,5 +1,7 @@
 "use client";
 
+// Page number control with first, last, neighbors and ellipses.
+
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "../css/components.css";
 

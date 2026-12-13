@@ -1,5 +1,7 @@
 "use client";
 
+// Smaller Manage Members dialogs: remove members, assign a group and export the roster.
+
 import { useState } from "react";
 import ModalShell from "@/app/components/ModalShell";
 import SaveButton from "@/app/components/saveButton";

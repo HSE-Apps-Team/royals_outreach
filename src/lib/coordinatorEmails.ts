@@ -5,7 +5,7 @@ import { coordinatorToken } from "@/lib/coordinatorLink";
 import { appUrl, deliveryAddress, emailDisabledReason, inBatches, sendEmailBatch, type OutgoingEmail } from "@/lib/email";
 import { coordinatorDigestEmail, type EmailContact } from "@/lib/emailTemplates";
 import { formatDate } from "@/lib/formatDate";
-import { fullName } from "@/lib/personName";
+import { nameOr } from "@/lib/personName";
 import { daysBetween, schoolDateOf, schoolToday } from "@/lib/schoolDate";
 import { getStudentsByIds, type Student } from "@/lib/ssot";
 
@@ -44,8 +44,7 @@ export type CoordinatorEmailReport = {
 
 type Planned = { email: OutgoingEmail; ids: number[] };
 
-const nameOf = (student: Student | undefined) =>
-  fullName({ fName: student?.fName ?? "", lName: student?.lName ?? "" }) || "A student";
+const nameOf = (student: Student | undefined) => nameOr(student, "A student");
 
 // Staff assigned to each club, as the contacts for questions about its requests.
 export const getSponsorsByClub = async (clubIds: number[]): Promise<Map<number, EmailContact[]>> => {
@@ -66,7 +65,7 @@ export const getSponsorsByClub = async (clubIds: number[]): Promise<Map<number, 
   const byClub = new Map<number, EmailContact[]>();
   for (const r of rows) {
     if (r.clubId === null || !r.email?.trim()) continue;
-    const contact = { name: fullName({ fName: r.fName ?? "", lName: r.lName ?? "" }) || "Club Sponsor", email: r.email.trim() };
+    const contact = { name: nameOr(r, "Club Sponsor"), email: r.email.trim() };
     byClub.set(r.clubId, [...(byClub.get(r.clubId) ?? []), contact]);
   }
   return byClub;

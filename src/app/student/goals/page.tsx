@@ -1,3 +1,5 @@
+// Goal Progress page: loads the student's progress in each club.
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import GoalProgressUI from "./ui";

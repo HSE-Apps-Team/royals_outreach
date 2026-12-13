@@ -1,3 +1,5 @@
+// Single number with a label.
+
 import React from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "../css/components.css";

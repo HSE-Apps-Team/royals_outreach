@@ -1,5 +1,8 @@
 "use server";
 
+// Server actions for the signed-in student's profile (name, grade, ID) shown across the student
+// pages.
+
 import { CURRENT_STUDENT_ID } from "@/lib/currentStudent";
 import { getStudent } from "@/lib/ssot";
 

@@ -1,5 +1,7 @@
 "use client";
 
+// The app's main button (primary, secondary, dashed, danger, pill, ghost), as a button or link.
+
 import React from "react";
 import { useRouter } from "next/navigation";
 import "bootstrap-icons/font/bootstrap-icons.css";

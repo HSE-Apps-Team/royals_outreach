@@ -1,5 +1,8 @@
 "use server";
 
+// Server actions for a club's members: the roster, adding students (one at a time, pasted lists or
+// spreadsheets), removing them and assigning groups.
+
 import { db } from "@/db";
 import {
   additionalHours,

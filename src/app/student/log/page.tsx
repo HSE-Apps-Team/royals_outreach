@@ -1,3 +1,5 @@
+// Log Hours page: loads the clubs and categories the student can log in.
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import LogHoursUI from "./ui";

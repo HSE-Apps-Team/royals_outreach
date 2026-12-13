@@ -1,3 +1,5 @@
+// Club Events page: loads the club's events and groups and renders the events list.
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";

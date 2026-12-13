@@ -1,5 +1,7 @@
 "use client";
 
+// Club panel navigation: builds the nav items for this club and renders the side and mobile nav.
+
 import { useParams, usePathname, useRouter } from "next/navigation";
 import ClubPanelNav, { CLUB_PANEL_BACK_LABELS, CLUB_PANEL_USERS, buildClubPanelNavItems } from "@/app/components/clubPanelNav";
 import MobileNav from "@/app/components/MobileNav";

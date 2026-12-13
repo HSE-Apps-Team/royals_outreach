@@ -1,5 +1,7 @@
 "use client";
 
+// Export Portfolio UI: choose clubs, issue a Service Portfolio and download the PDF.
+
 import { useState, useTransition } from "react";
 import PageTitle from "@/app/components/pageTitle";
 import SectionHead from "@/app/components/sectionHead";

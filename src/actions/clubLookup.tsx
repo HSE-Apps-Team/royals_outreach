@@ -1,5 +1,8 @@
 "use server";
 
+// Server actions for a club's Look Up Students page: every member, active or not, with their hours
+// in this club.
+
 import { db } from "@/db";
 import { additionalHours } from "@/db/schema";
 import { eq, sql } from "drizzle-orm";

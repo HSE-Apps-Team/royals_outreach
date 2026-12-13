@@ -1,5 +1,7 @@
 "use client";
 
+// Large selectable cards that act as a radio group.
+
 import React from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "./choiceCards.css";

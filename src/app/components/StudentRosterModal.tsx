@@ -1,5 +1,7 @@
 "use client";
 
+// Searchable modal list of students (e.g. who signed up for an opportunity).
+
 import React, { useState } from "react";
 import ModalShell from "./ModalShell";
 import SaveButton from "./saveButton";

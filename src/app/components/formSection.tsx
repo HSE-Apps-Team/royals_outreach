@@ -1,5 +1,7 @@
 "use client";
 
+// Framed form section with a title and a responsive field grid.
+
 import React from "react";
 import SectionHead from "./sectionHead";
 import "./formSection.css";

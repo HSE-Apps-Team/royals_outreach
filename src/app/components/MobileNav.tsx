@@ -1,5 +1,7 @@
 "use client";
 
+// Slide-out navigation drawer for small screens, using the same items as SideNav.
+
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";

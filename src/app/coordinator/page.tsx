@@ -1,3 +1,6 @@
+// Coordinator index: coordinators always arrive with a link, so this explains that (and lists
+// links in development).
+
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";

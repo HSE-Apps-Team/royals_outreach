@@ -1,5 +1,7 @@
 "use client";
 
+// Dialogs for checking in a student who is not assigned to the event (a walk in).
+
 import { useId, useRef, type ReactNode, type RefObject } from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import SaveButton from "@/app/components/saveButton";

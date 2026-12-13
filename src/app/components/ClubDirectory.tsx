@@ -1,5 +1,7 @@
 "use client";
 
+// Club directory shared by staff and admin All Clubs: list, create, delete and assign sponsors.
+
 import React, { useState } from "react";
 import FilterBar from "./filterBar";
 import SaveButton from "./saveButton";

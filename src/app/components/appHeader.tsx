@@ -1,3 +1,5 @@
+// Top header bar with logo and links (white or blue).
+
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";

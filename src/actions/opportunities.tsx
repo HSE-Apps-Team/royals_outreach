@@ -1,5 +1,7 @@
 "use server";
 
+// Server actions for a student's opportunity sign-ups: upcoming sign-ups and cancelling one.
+
 import { db } from "@/db";
 import { categoryData, clubData, registrations, signUps } from "@/db/schema";
 import { and, asc, eq, gte } from "drizzle-orm";

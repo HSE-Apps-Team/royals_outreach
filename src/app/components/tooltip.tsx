@@ -1,5 +1,7 @@
 "use client";
 
+// Hover and focus tooltip (CSS only).
+
 import React, { useId } from "react";
 import "../css/components.css";
 

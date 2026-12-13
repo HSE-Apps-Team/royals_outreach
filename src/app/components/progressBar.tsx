@@ -1,3 +1,5 @@
+// Horizontal goal bar with earned and pending segments.
+
 import React from "react";
 import "../css/components.css";
 

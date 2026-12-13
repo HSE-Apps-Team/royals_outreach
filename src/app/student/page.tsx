@@ -1,3 +1,5 @@
+// Student dashboard page: loads the student, clubs, requests, sign-ups and events in parallel.
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import StudentHomeUI from "./ui";

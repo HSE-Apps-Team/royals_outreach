@@ -1,3 +1,5 @@
+// Student area frame: side nav and mobile nav around every /student page.
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import StudentNavUI from "./nav";

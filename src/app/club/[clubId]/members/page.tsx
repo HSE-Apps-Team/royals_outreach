@@ -1,3 +1,6 @@
+// Manage Members page: loads the roster, groups and student list in parallel and renders the
+// members UI.
+
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import ManageMembersUI from "./ui";

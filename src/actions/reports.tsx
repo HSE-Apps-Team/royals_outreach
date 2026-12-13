@@ -1,5 +1,8 @@
 "use server";
 
+// Server actions for the admin Reports page: raw rows for every report; the page builds the
+// spreadsheets in the browser (src/lib/reports.ts).
+
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import {

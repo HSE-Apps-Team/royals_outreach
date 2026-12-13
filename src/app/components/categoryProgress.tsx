@@ -1,3 +1,5 @@
+// Per-category goal progress bars, with an overall complete state.
+
 import React from "react";
 import ProgressRing from "./progressRing";
 import ProgressBar from "./progressBar";

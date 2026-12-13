@@ -1,3 +1,6 @@
+// Public homepage: hero with school-wide stats, features, how it works, impact and why it was
+// made.
+
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";

@@ -1,5 +1,7 @@
 "use server";
 
+// Server actions for a club's member groups: read and save the list of groups.
+
 import { db } from "@/db";
 import {
   categoryClubGroupAssignment,

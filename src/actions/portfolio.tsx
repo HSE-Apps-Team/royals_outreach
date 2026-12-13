@@ -1,5 +1,8 @@
 "use server";
 
+// Server actions for the Export Portfolio page: which clubs a student can include, and issuing a
+// new Service Portfolio snapshot.
+
 import { CURRENT_STUDENT_ID } from "@/lib/currentStudent";
 import { buildPortfolioSnapshot, savePortfolio, type PortfolioMode } from "@/lib/portfolio";
 import { getStudent } from "@/lib/ssot";

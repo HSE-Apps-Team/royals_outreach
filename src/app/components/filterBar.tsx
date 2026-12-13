@@ -1,5 +1,7 @@
 "use client";
 
+// Search box, select filters and chips above a list.
+
 import React from "react";
 import Input from "./input";
 import Select, { type SelectOption } from "./select";

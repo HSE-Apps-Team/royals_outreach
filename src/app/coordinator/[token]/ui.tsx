@@ -1,5 +1,7 @@
 "use client";
 
+// Coordinator UI: approve or deny each waiting request, with an optional message to the student.
+
 import { useState } from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import CoordinatorFrame from "../coordinatorFrame";

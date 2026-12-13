@@ -1,5 +1,7 @@
 "use client";
 
+// Student lookup: search, open students as tabs and see their hours by club.
+
 import React, { useEffect, useState } from "react";
 import Input from "./input";
 import Tabs from "./tabs";

@@ -1,5 +1,7 @@
 "use client";
 
+// One row of the Hour Requests table, with its status, flags and approve / deny / edit actions.
+
 import Input from "@/app/components/input";
 import { formatHours } from "@/lib/formatHours";
 import { initials } from "@/lib/personName";

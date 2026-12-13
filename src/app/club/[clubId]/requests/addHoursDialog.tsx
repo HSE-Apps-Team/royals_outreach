@@ -1,5 +1,7 @@
 "use client";
 
+// Add Hours dialog: a club exec logs approved hours for a student directly.
+
 import { useState } from "react";
 import ModalShell from "@/app/components/ModalShell";
 import SaveButton from "@/app/components/saveButton";

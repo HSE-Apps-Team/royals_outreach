@@ -1,3 +1,5 @@
+// Goal Progress UI: each club's category goals and progress.
+
 import PageTitle from "@/app/components/pageTitle";
 import CategoryProgress from "@/app/components/categoryProgress";
 import EmptyState from "@/app/components/emptyState";

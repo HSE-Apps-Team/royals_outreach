@@ -1,5 +1,7 @@
 "use client";
 
+// Tab strip.
+
 import { useState } from "react";
 import "../css/shell.css";
 

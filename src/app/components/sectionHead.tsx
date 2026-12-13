@@ -1,3 +1,5 @@
+// Section heading used above every list.
+
 import React from "react";
 import "../css/components.css";
 

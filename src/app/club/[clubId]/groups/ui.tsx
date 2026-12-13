@@ -1,5 +1,7 @@
 "use client";
 
+// Member Groups editor: create and delete groups and add or remove the students in each.
+
 import { useMemo, useRef, useState } from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import ClubSectionHeader from "@/app/components/clubSectionHeader";

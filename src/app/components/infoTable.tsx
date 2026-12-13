@@ -1,5 +1,7 @@
 "use client";
 
+// Data table with clickable rows that becomes cards on small screens.
+
 import React from "react";
 import "./infoTable.css";
 

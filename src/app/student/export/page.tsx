@@ -1,3 +1,5 @@
+// Export Portfolio page: loads the clubs the student can include and renders the export form.
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import ExportPortfolioUI from "./ui";

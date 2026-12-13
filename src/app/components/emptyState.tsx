@@ -1,3 +1,5 @@
+// Placeholder shown when a list has nothing in it.
+
 import React from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "./emptyState.css";

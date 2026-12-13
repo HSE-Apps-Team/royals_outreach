@@ -1,5 +1,7 @@
 "use client";
 
+// Dropdown select with label, hint and error.
+
 import React, { useId } from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "../css/components.css";

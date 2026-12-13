@@ -1,3 +1,5 @@
+// Approved / pending / denied hour totals in a row.
+
 import React from "react";
 import StatCard from "./statCard";
 import "../css/student.css";

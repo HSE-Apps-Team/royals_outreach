@@ -1,3 +1,5 @@
+// Verify result page: looks up a Service Portfolio by document code.
+
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { connection } from "next/server";

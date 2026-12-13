@@ -1,5 +1,8 @@
 "use server";
 
+// Server actions for staff and admin Look Up Students: a searchable index of every student and one
+// student's full detail.
+
 import { getStudentGoalProgress, getStudentRequests, type ClubGoalProgress, type MyRequest } from "@/actions/hours";
 import { getAllStudents } from "@/lib/ssot";
 

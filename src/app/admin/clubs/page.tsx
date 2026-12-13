@@ -1,3 +1,5 @@
+// Admin All Clubs page: loads every club and staff member and renders the shared club directory.
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import AllClubsView from "@/app/components/allClubsView";

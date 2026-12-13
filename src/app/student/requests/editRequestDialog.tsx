@@ -1,5 +1,7 @@
 "use client";
 
+// Dialog for a student to edit one of their unverified requests.
+
 import { useState } from "react";
 import ModalShell from "@/app/components/ModalShell";
 import SaveButton from "@/app/components/saveButton";

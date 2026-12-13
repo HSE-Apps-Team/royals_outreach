@@ -2,7 +2,7 @@ import { randomInt } from "crypto";
 import { db } from "@/db";
 import { additionalHours, categoryData, clubData, loggedHours, servicePortfolios } from "@/db/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { roundHours } from "@/lib/formatHours";
+import { roundHours, totalHours } from "@/lib/formatHours";
 import { CODE_ALPHABET } from "@/lib/portfolioCode";
 import { getStudent } from "@/lib/ssot";
 
@@ -81,7 +81,6 @@ export type PortfolioLogGroup =
 const TOP_COUNT = 4;
 const GENERAL_HOURS = "General Hours";
 
-const sumHours = (rows: { hours: number }[]) => roundHours(rows.reduce((total, r) => total + r.hours, 0));
 const nameKey = (name: string) => name.trim().toLowerCase();
 
 // Ranks names by hours. Ties go to the one done most recently, then alphabetically.
@@ -196,7 +195,7 @@ export async function buildPortfolioSnapshot(
     .map(([clubId, club]) => ({
       clubId,
       name: club.name,
-      hours: sumHours(club.entries),
+      hours: totalHours(club.entries),
       categories: groupedCategories(club.entries),
     }))
     .sort((a, b) => b.hours - a.hours || a.name.localeCompare(b.name));
@@ -210,7 +209,7 @@ export async function buildPortfolioSnapshot(
     mode: clubIds === "all" ? "Full" : "Custom",
     clubIds: clubs.map((c) => c.clubId),
     totals: {
-      hours: sumHours(every),
+      hours: totalHours(every),
       activities: log.length,
       organizations: organizations.size,
       clubs: clubs.length,
@@ -260,7 +259,7 @@ export function groupPortfolioLog(snapshot: PortfolioSnapshot): PortfolioLogGrou
     else groups.push({ kind: "year", label, hours: 0, rows: [row] });
   }
   if (snapshot.added.length > 0) groups.push({ kind: "added", label: "Added By Club", hours: 0, rows: snapshot.added });
-  return groups.map((g) => ({ ...g, hours: sumHours(g.rows) }) as PortfolioLogGroup);
+  return groups.map((g) => ({ ...g, hours: totalHours(g.rows) }) as PortfolioLogGroup);
 }
 
 // ---------------- Document numbers ----------------

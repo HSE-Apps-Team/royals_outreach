@@ -1,3 +1,5 @@
+// Page heading with optional subtitle.
+
 import React from "react";
 import "../css/components.css";
 

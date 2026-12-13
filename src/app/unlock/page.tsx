@@ -1,3 +1,5 @@
+// Pre-launch password page for the site gate (src/lib/siteGate.ts).
+
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";

@@ -1,5 +1,7 @@
 "use client";
 
+// Club Config form: the club's name, hour goals and verification settings.
+
 import { useState } from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import ClubSectionHeader from "@/app/components/clubSectionHeader";

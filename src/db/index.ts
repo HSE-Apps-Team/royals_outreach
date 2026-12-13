@@ -1,3 +1,5 @@
+// Database client for the app's own tables (Neon over HTTP, Drizzle ORM).
+
 import { drizzle } from "drizzle-orm/neon-http";
 import * as schema from "./schema";
 

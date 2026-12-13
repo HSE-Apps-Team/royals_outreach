@@ -1,5 +1,7 @@
 "use client";
 
+// Yes / no confirmation dialog built on ModalShell.
+
 import React from "react";
 import ModalShell from "./ModalShell";
 import SaveButton from "./saveButton";

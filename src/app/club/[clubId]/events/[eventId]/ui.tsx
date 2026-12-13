@@ -1,5 +1,8 @@
 "use client";
 
+// Event Attendance UI: the roster with Present / Late / Absent marking, search, filters and the
+// camera scanner.
+
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";

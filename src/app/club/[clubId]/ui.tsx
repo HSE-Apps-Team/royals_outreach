@@ -1,3 +1,5 @@
+// Club panel Overview UI: summary tiles, quick actions and upcoming opportunities.
+
 import BannerHeader from "@/app/components/bannerHeader";
 import SaveButton from "@/app/components/saveButton";
 import StatCard from "@/app/components/statCard";

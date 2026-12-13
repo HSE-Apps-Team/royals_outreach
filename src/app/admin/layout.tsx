@@ -1,3 +1,5 @@
+// Admin area frame: side nav (desktop) and mobile nav around every /admin page.
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import AdminNavUI from "./nav";

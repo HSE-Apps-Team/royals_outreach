@@ -1,5 +1,7 @@
 "use client";
 
+// Renders the stack of toast notifications from ToastContext.
+
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "../css/components.css";
 import { useToast, type Toast, type ToastType } from "../context/ToastContext";

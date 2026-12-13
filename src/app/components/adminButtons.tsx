@@ -1,5 +1,7 @@
 "use client";
 
+// Large tile-style link buttons (primary, danger, dashed).
+
 import React from "react";
 import { useRouter } from "next/navigation";
 import "bootstrap-icons/font/bootstrap-icons.css";

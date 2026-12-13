@@ -1,5 +1,7 @@
 "use client";
 
+// App-wide toasts: ToastProvider keeps the queue and useToast() adds one.
+
 import { createContext, useCallback, useContext, useState } from "react";
 
 export type ToastType = "success" | "danger" | "warning" | "info";

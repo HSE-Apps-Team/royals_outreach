@@ -1,3 +1,5 @@
+// Club Config page: loads the club's settings and renders the form.
+
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import ClubConfigUI from "./ui";

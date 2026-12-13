@@ -1,3 +1,5 @@
+// Sticky Discard / Save Changes bar for club settings pages with unsaved edits.
+
 import React from "react";
 import SaveButton from "./saveButton";
 import "../css/club.css";

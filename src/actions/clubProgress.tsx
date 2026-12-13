@@ -1,11 +1,15 @@
 "use server";
 
+// Server actions for the club Hours Progress page: per-student and per-category totals toward each
+// goal.
+
 import { db } from "@/db";
 import { additionalHours, categoryClubGroupAssignment, clubMemberGroups, loggedHours } from "@/db/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { getClubConfigById } from "@/actions/club";
 import { getClubCategories } from "@/actions/categories";
 import { getClubMembers } from "@/actions/members";
+import { roundHours } from "@/lib/formatHours";
 import { sendStaffWeeklySummaries } from "@/lib/staffSummary";
 
 /** Hours toward one category goal. Value is approved hours; pending still waits on verification. */
@@ -63,8 +67,6 @@ export type ClubProgress = {
 //--------------------------------------------------------------------------------------//
 
 // Sums of tenth and quarter hours drift in floating point (0.1 + 0.2), so totals keep two places
-const roundHours = (hours: number) => Math.round(hours * 100) / 100;
-
 const sum = <T,>(rows: T[], value: (row: T) => number) => roundHours(rows.reduce((total, r) => total + value(r), 0));
 
 // The part of a category's hours that counts toward its goal, with pending filling what is left

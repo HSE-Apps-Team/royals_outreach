@@ -1,36 +1,105 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Royals Outreach
+
+Royals Outreach tracks student service hours for the school's clubs. Students log hours and sign up for events. Club execs verify requests, take attendance and manage members. Staff and admins oversee clubs and run reports. Off-campus coordinators confirm hours through a signed email link.
+
+Built with **Next.js 16 (App Router)**, **React 19**, **Drizzle ORM** on **Neon Postgres**, **Resend** for email, and **@react-pdf/renderer** for the Service Portfolio PDF.
+
+> This version of Next.js has breaking changes from older releases. See [AGENTS.md](AGENTS.md) and `node_modules/next/dist/docs/` before changing framework code.
+
+---
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+# create .env with the variables listed under Environment below
+npm run dev             # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Script | What it does |
+|---|---|
+| `npm run dev` | Start the dev server |
+| `npm run build` | Production build (also type-checks) |
+| `npm run start` | Serve the production build |
+| `npm run lint` | ESLint over the project |
+| `npx tsc --noEmit` | Type-check without building |
+| `npx drizzle-kit push` | Push `src/db/schema.ts` to the database |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Environment
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Required | Purpose |
+|---|---|---|
+| `DATABASE_URL` | Yes | Pooled Neon connection for the app's own tables |
+| `DATABASE_URL_UNPOOLED` | For drizzle-kit | Direct connection; drizzle-kit hangs on the pooled one |
+| `SSOT_DATABASE_URL` | Yes | Shared HSE-SSOT database (students and school admins), read only |
+| `COORDINATOR_LINK_SECRET` | Yes | Signs the coordinator verification links |
+| `CRON_SECRET` | Production | Bearer token Vercel Cron sends to `/api/cron/*` |
+| `RESEND_API_KEY` | For email | Without it, emails are skipped and the reason is logged |
+| `EMAIL_REDIRECT_TO` | Dev email | Outside production, every email goes here instead |
+| `EMAIL_LIVE` | Production | `true` sends to real recipients; otherwise mail is redirected |
+| `EMAIL_FROM`, `EMAIL_FROM_UPDATES`, `EMAIL_REPLY_TO` | Optional | Sender and reply-to addresses |
+| `APP_URL` | Optional | Base URL used in email links (falls back to the Vercel URL) |
+| `CLUB_EMAIL_DELAY_MINUTES` | Optional | Delay before a club is emailed about a new request |
+| `SITE_PASSWORD` | Optional | Pre-launch password gate on every page; leave unset locally |
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## How It Works
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Who uses it
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Area | Route | Users | Main jobs |
+|---|---|---|---|
+| Home | `/` | Everyone | Landing page, club directory |
+| Student | `/student/*` | Students | Dashboard, log hours, my requests, goals, events, Service Portfolio export |
+| Club panel | `/club/[clubId]/*` | Club execs | Hour requests, members, groups, categories, events and attendance, progress, config |
+| Staff | `/staff/*` | Club sponsors | Their clubs, student lookup |
+| Admin | `/admin/*` | Administrators | All clubs, student lookup, reports |
+| Coordinator | `/coordinator/[token]` | Off-campus contacts | Approve or deny hours from an email link (no account) |
+| Verify | `/verify/[code]` | Anyone | Check that a Service Portfolio PDF is genuine |
+| Cron | `/api/cron/*` | Vercel Cron | Daily coordinator emails, weekly staff summaries (see `vercel.json`) |
 
-## Deploy on Vercel
+### Life of an hour request
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. A student logs hours in a category (`src/actions/hours.tsx`). The category decides the first status:
+   `Pending Email Verification` (a coordinator must confirm), `Pending Club Verification` (club execs must confirm), or `Approved`.
+2. Coordinators get a signed link by email (`src/lib/coordinatorLink.ts`, `coordinatorEmails.ts`) and approve or deny it in `/coordinator/[token]`.
+3. Club execs review the rest in `/club/[clubId]/requests` (`src/actions/clubRequests.tsx`).
+4. Approved hours count toward each category's goal (`src/lib/goalProgress.ts`), which the student dashboard, club progress page and reports all read.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Code layout
+
+```
+src/
+  app/                 Routes (App Router). Each route folder has:
+    <route>/page.tsx     server component: reads params, loads data in parallel, renders ui.tsx
+    <route>/ui.tsx       client component: state, handlers and layout for that page
+    components/          Reusable UI used on more than one page (catalogued in docs/COMPONENTS.md)
+    context/             Toast and alert providers
+    css/                 One stylesheet per feature area; design tokens live in globals.css
+    preview/             /preview gallery that renders every component in isolation
+  actions/             Server actions ("use server"), one file per feature; the only way pages read or write data
+  lib/                 Framework-free helpers: formatting, email, reports, goal math, PDF, SSOT access
+  db/
+    schema.ts            Drizzle schema for the app's own tables
+    ssotSchema.ts        Read-only view of the shared HSE-SSOT tables
+    index.ts, ssot.ts    Database clients
+  proxy.ts             Pre-launch password gate (see src/lib/siteGate.ts)
+docs/
+  COMPONENTS.md        Every shared component: props, variants, CSS
+  STYLE.md             Code and CSS conventions
+mockups/               Read-only design specs the pages were built from
+```
+
+### Conventions
+
+- **Pages are thin.** `page.tsx` validates route params, fetches with `Promise.all`, and hands plain data to `ui.tsx`.
+- **Server actions own the data.** UI never touches the database; it calls a function in `src/actions/` and refreshes.
+- **Helpers are pure and shared.** Formatting (`formatHours`, `formatDate`, `fullName`), status rules and math live in `src/lib/` so every page shows the same thing.
+- **Components take everything through props** and render alone with sensible defaults, so they can be reused anywhere and previewed in `/preview`.
+- Code and CSS style rules are in [docs/STYLE.md](docs/STYLE.md).
+
+### Not yet built
+
+- **Sign-in and roles.** Until auth is added, student pages act as the dev student in `src/lib/currentStudent.ts`, and staff/admin checks are marked `TODO` in the actions.
+- **Pre-launch buttons.** "Send Email Now" and "Send Advisor Report Now" are test tools, marked `TODO` for removal before launch.

@@ -1,3 +1,5 @@
+// Staff area frame: side nav and mobile nav around every /staff page.
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import StaffNavUI from "./nav";

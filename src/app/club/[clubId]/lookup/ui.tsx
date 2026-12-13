@@ -1,5 +1,7 @@
 "use client";
 
+// Club Look Up Students UI: the shared student lookup scoped to this club.
+
 import ClubSectionHeader from "@/app/components/clubSectionHeader";
 import StudentLookup, { type LookupStudent } from "@/app/components/studentLookup";
 import "@/app/css/club.css";

@@ -1,3 +1,5 @@
+// Student My Events page: the student's upcoming and past club events.
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import MyEventsUI from "./ui";

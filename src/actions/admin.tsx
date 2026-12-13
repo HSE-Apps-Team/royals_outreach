@@ -1,5 +1,8 @@
 "use server";
 
+// Server actions for the signed-in school admin: who they are, for the admin pages' nav and
+// greeting.
+
 import { findSchoolAdminByEmail } from "@/lib/ssot";
 import { CURRENT_ADMIN_EMAIL } from "@/lib/currentAdmin";
 

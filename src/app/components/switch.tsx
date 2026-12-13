@@ -1,5 +1,7 @@
 "use client";
 
+// On / off toggle switch.
+
 import React from "react";
 import "../css/components.css";
 

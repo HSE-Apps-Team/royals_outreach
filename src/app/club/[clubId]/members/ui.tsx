@@ -1,5 +1,7 @@
 "use client";
 
+// Manage Members UI: sortable, searchable roster with bulk actions (remove, assign group, export).
+
 import { useMemo, useState } from "react";
 import ClubSectionHeader from "@/app/components/clubSectionHeader";
 import SectionHead from "@/app/components/sectionHead";

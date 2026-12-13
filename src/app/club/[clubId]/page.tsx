@@ -1,3 +1,5 @@
+// Club panel Overview page: loads the overview data and renders it.
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";

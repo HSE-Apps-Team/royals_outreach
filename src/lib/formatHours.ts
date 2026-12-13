@@ -19,3 +19,7 @@ export function formatHours(hours: number, goal?: number): string {
 
 // Sums of tenth and quarter hours drift in floating point (0.1 + 0.2), so totals keep two places
 export const roundHours = (hours: number) => Math.round(hours * 100) / 100;
+
+// Adds up the hours on a list of rows, rounded like roundHours, e.g.:
+//   totalHours([{ hours: 0.1 }, { hours: 0.2 }]) -> 0.3
+export const totalHours = (rows: { hours: number }[]) => roundHours(rows.reduce((total, r) => total + r.hours, 0));

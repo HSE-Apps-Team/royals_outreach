@@ -1,3 +1,5 @@
+// A student's event row with its attendance status.
+
 import React from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import EventDateBlock from "./eventDateBlock";

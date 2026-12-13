@@ -1,3 +1,5 @@
+// One label / control row on a club settings form.
+
 import React from "react";
 import ListRow from "./listRow";
 import Switch from "./switch";

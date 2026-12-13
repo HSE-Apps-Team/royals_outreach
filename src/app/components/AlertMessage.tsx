@@ -1,5 +1,7 @@
 "use client";
 
+// Inline alert banner (success, danger, warning, info) shown by AlertContext.
+
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "../css/components.css";
 import { useAlert, type Alert } from "../context/AlertContext";

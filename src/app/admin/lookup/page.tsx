@@ -1,3 +1,5 @@
+// Admin Look Up Students page: loads the student index and renders the shared lookup view.
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import StudentLookupView from "@/app/components/studentLookupView";

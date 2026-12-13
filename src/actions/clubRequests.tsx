@@ -1,5 +1,8 @@
 "use server";
 
+// Server actions for a club's Hour Requests page: list requests, approve, deny or edit them
+// (singly or in bulk), and add hours by hand.
+
 import { db } from "@/db";
 import { categoryData, clubData, loggedHours, studentClubMembership } from "@/db/schema";
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";

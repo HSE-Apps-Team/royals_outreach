@@ -1,3 +1,5 @@
+// Club Categories page: loads the club's categories and groups, then renders the editor.
+
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import ClubCategoriesUI from "./ui";

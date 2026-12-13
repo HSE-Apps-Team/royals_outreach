@@ -1,5 +1,8 @@
 "use server";
 
+// Server actions for a club's hour categories: list them, report how many requests use each,
+// preview what a settings change does to existing requests, and save the edited list.
+
 import { db } from "@/db";
 import { additionalHours, categoryClubGroupAssignment, categoryData, loggedHours, signUps } from "@/db/schema";
 import { and, count, eq, inArray, sql } from "drizzle-orm";

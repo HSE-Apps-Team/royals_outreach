@@ -1,5 +1,7 @@
 "use client";
 
+// A student's club card: name, progress ring and hours.
+
 import React from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import { ListRowIcon } from "./listRow";

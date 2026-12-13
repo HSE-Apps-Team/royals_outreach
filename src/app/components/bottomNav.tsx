@@ -1,5 +1,7 @@
 "use client";
 
+// Bottom tab bar for phones, built from the SideNav items.
+
 import { usePathname } from "next/navigation";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import { NavItemLink, STUDENT_NAV_ITEMS, isNavItemActive, type SideNavItem } from "./sideNav";

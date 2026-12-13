@@ -1,5 +1,7 @@
 "use server";
 
+// Server actions for the signed-in staff sponsor: who they are and the clubs assigned to them.
+
 import { db } from "@/db";
 import { additionalHours, clubData, clubStaffAssignment, loggedHours, staffUserData } from "@/db/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";

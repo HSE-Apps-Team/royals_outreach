@@ -1,5 +1,7 @@
 "use server";
 
+// Server actions for the homepage's school-wide numbers (total hours, students serving, clubs).
+
 import { db } from "@/db";
 import { additionalHours, clubData, loggedHours } from "@/db/schema";
 import { and, count, eq, gte, sql, sum } from "drizzle-orm";

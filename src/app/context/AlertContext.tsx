@@ -1,5 +1,7 @@
 "use client";
 
+// App-wide inline alert: AlertProvider holds the current alert and useAlert() shows one.
+
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 type AlertType = "success" | "danger" | "warning" | "info";

@@ -1,5 +1,7 @@
 "use client";
 
+// Borderless list row with optional date block or icon on the left.
+
 import React from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "./listRow.css";

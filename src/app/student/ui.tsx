@@ -1,5 +1,8 @@
 "use client";
 
+// Student dashboard UI: overall goal ring, hour totals, clubs, upcoming events and recent
+// requests.
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import BannerHeader from "@/app/components/bannerHeader";
@@ -16,7 +19,7 @@ import EmptyState from "@/app/components/emptyState";
 import ConfirmDialog from "@/app/components/ConfirmDialog";
 import "@/app/css/student.css";
 import { useToast } from "@/app/context/ToastContext";
-import { formatHours } from "@/lib/formatHours";
+import { formatHours, formatNumber, roundHours } from "@/lib/formatHours";
 import { fullName } from "@/lib/personName";
 
 import type { CurrentStudent } from "@/actions/student";
@@ -44,9 +47,7 @@ const RECENT_COUNT = 3;
 const EVENT_COUNT = 3;
 
 // Sums of tenth and quarter hours drift in floating point (0.1 + 0.2)
-const sumHours = (hours: number[]) => Math.round(hours.reduce((total, h) => total + h, 0) * 100) / 100;
-
-const formatNumber = (hours: number) => hours.toLocaleString("en-US", { maximumFractionDigits: 2 });
+const sumHours = (hours: number[]) => roundHours(hours.reduce((total, h) => total + h, 0));
 
 export default function StudentHomeUI({ student, clubs, requests, signUps, events, today }: StudentHomeUIProps) {
   const router = useRouter();

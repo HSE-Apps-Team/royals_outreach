@@ -1,5 +1,7 @@
 "use client";
 
+// The preview gallery's catalogue: each component with its controls and sample props.
+
 import React from "react";
 
 // Primitives: forms

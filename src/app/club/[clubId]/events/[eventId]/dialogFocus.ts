@@ -1,5 +1,7 @@
 "use client";
 
+// Keyboard focus hook for the attendance scanner's stacked dialogs.
+
 import { useEffect, useRef, type RefObject } from "react";
 
 const FOCUSABLE =

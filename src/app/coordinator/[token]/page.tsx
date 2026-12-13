@@ -1,3 +1,5 @@
+// Coordinator page: checks the signed token and loads the requests waiting on that coordinator.
+
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { connection } from "next/server";

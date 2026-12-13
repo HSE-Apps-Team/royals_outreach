@@ -1,3 +1,6 @@
+// Club panel frame: the fixed club name bar, side nav and mobile nav around every /club/[clubId]
+// page.
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import ClubPanelNavUI from "./nav";

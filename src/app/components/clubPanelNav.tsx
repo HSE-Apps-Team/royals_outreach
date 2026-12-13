@@ -1,5 +1,7 @@
 "use client";
 
+// Builds the club panel's nav items and renders them.
+
 import React from "react";
 import SideNav, { SideNavItem, SideNavUser } from "./sideNav";
 import { canSee, ClubRole, ClubSection } from "@/lib/canSee";

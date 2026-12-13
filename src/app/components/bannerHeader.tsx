@@ -1,3 +1,5 @@
+// Page banner with eyebrow, title, subtitle and an optional action on the right.
+
 import React from "react";
 import "../css/components.css";
 

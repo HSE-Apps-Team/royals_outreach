@@ -1,5 +1,8 @@
 "use client";
 
+// Club Categories editor: add, edit and remove hour categories with their goals, verification
+// rules and groups, and save them together.
+
 import { useRef, useState } from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import ClubSectionHeader from "@/app/components/clubSectionHeader";

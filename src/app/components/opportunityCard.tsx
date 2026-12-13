@@ -1,5 +1,7 @@
 "use client";
 
+// Volunteer opportunity card with date, time, spots and sign-up actions.
+
 import React from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import ListRow, { ListRowDate } from "./listRow";

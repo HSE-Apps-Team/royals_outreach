@@ -1,5 +1,7 @@
 "use client";
 
+// Student search box for picking a club member by name or ID.
+
 import { useState } from "react";
 import Input from "@/app/components/input";
 import ListRow from "@/app/components/listRow";

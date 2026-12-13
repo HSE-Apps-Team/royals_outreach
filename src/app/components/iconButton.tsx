@@ -1,5 +1,7 @@
 "use client";
 
+// Icon-only button (plain or filled) with an accessible label.
+
 import React from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "../css/components.css";

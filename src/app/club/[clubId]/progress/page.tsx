@@ -1,3 +1,5 @@
+// Hours Progress page: loads the club's progress data and renders it.
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";

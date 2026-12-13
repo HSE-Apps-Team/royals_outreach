@@ -14,7 +14,8 @@ import {
 import { and, eq, gte, inArray, isNotNull, lt, sql } from "drizzle-orm";
 import { REMINDER_DAYS } from "@/lib/coordinatorEmails";
 import { appUrl, deliveryAddress, emailDisabledReason, sendEmail } from "@/lib/email";
-import { fullName } from "@/lib/personName";
+import { roundHours } from "@/lib/formatHours";
+import { nameOr } from "@/lib/personName";
 import { daysBetween, schoolDateOf, schoolMoment, schoolToday } from "@/lib/schoolDate";
 import { getStudentsByIds, type Student } from "@/lib/ssot";
 import { staffWeeklySummaryEmail, type StaffWeeklySummary } from "@/lib/staffEmailTemplates";
@@ -49,8 +50,6 @@ export type StaffSummaryReport = {
   preview?: { to: string; deliveredTo: string; subject: string }[];
 };
 
-const roundHours = (hours: number) => Math.round(hours * 100) / 100;
-
 const addDays = (iso: string, days: number) => new Date(Date.parse(iso) + days * 86_400_000).toISOString().slice(0, 10);
 
 // Coordinator emails sent about a request so far, worked out from the schedule rather than
@@ -73,8 +72,7 @@ const coordinatorEmailsSoFar = (loggedOn: string, today: string) => {
 };
 
 // A student missing from the student list shows as "A student".
-const nameOf = (student: Student | undefined) =>
-  fullName({ fName: student?.fName ?? "", lName: student?.lName ?? "" }) || "A student";
+const nameOf = (student: Student | undefined) => nameOr(student, "A student");
 
 //--------------------------------------------------------------------------------------//
 //                                       Summary                                        //

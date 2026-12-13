@@ -1,3 +1,5 @@
+// Root layout: global CSS and the toast and alert providers around every page.
+
 import type { Metadata } from "next";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./css/globals.css";

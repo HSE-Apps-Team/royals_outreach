@@ -1,5 +1,7 @@
 "use client";
 
+// Side panel showing one student's hours and recent requests in a club.
+
 import { useEffect, useId, useRef } from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "../css/components.css";

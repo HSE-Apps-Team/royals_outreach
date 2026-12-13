@@ -1,5 +1,7 @@
 "use client";
 
+// Demos for context-driven pieces (toasts and alerts) in the preview gallery.
+
 import React, { useState } from "react";
 import SaveButton from "../components/saveButton";
 import SideNav from "../components/sideNav";

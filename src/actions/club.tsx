@@ -1,5 +1,7 @@
 "use server";
 
+// Server actions for one club's settings (name, goals, hour rules) shown on the club Config page.
+
 import { db } from "@/db";
 import { clubData } from "@/db/schema";
 import { and, eq } from "drizzle-orm";

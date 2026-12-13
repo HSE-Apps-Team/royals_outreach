@@ -1,3 +1,5 @@
+// Public Verify page: enter a Service Portfolio document code to check it.
+
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";

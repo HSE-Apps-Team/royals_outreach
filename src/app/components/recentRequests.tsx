@@ -1,5 +1,7 @@
 "use client";
 
+// Short list of a student's latest hour requests.
+
 import React from "react";
 import SectionHead from "./sectionHead";
 import SaveButton from "./saveButton";

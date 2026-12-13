@@ -1,5 +1,8 @@
 "use client";
 
+// Add Students dialog: search, paste a list or upload a spreadsheet, review matches, then add the
+// students to the club.
+
 import { useEffect, useRef, useState } from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import ModalShell from "@/app/components/ModalShell";

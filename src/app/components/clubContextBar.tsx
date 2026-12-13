@@ -1,3 +1,5 @@
+// Fixed bar at the top of the club panel naming the current club.
+
 import "../css/club-context-bar.css";
 
 type ClubContextBarProps = {

@@ -1,5 +1,7 @@
 "use client";
 
+// Hour request row and the shared HourRequest type and status list.
+
 import React from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import ListRow from "./listRow";

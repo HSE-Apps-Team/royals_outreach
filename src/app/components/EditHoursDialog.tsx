@@ -1,5 +1,7 @@
 "use client";
 
+// Dialog for editing a request's hours, date and status (club execs and staff).
+
 import React, { useState } from "react";
 import ModalShell from "./ModalShell";
 import SaveButton from "./saveButton";

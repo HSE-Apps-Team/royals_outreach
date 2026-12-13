@@ -1,5 +1,7 @@
 "use client";
 
+// Student My Events UI: events split into Upcoming and Past with attendance status.
+
 import { useState } from "react";
 import PageTitle from "@/app/components/pageTitle";
 import StatCard from "@/app/components/statCard";

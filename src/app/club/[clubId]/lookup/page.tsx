@@ -1,3 +1,5 @@
+// Club Look Up Students page: loads this club's members and renders the lookup.
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";

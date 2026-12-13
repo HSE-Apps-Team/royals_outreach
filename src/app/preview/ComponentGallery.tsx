@@ -1,5 +1,7 @@
 "use client";
 
+// Interactive gallery for /preview: pick a component, change its props and see the code.
+
 import React, { useEffect, useState } from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import PageTitle from "../components/pageTitle";

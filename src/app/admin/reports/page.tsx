@@ -1,3 +1,5 @@
+// Admin Reports page: loads report data on the server and hands it to the Reports UI.
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import ReportsUI from "./ui";

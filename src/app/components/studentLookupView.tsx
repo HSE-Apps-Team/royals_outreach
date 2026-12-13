@@ -1,5 +1,7 @@
 "use client";
 
+// Staff and admin wrapper around StudentLookup that loads a student's detail and allows edits.
+
 import { useCallback, useRef, useState } from "react";
 import PageTitle from "./pageTitle";
 import StudentLookup, { type LookupStudent } from "./studentLookup";

@@ -1,5 +1,7 @@
 "use client";
 
+// Log Hours form: pick club and category, enter the activity and hours, validate and submit.
+
 import { useState } from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import PageTitle from "@/app/components/pageTitle";

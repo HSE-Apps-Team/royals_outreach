@@ -1,5 +1,8 @@
 "use server";
 
+// Server actions for the coordinator page. A coordinator arrives with a signed token
+// (src/lib/coordinatorLink.ts) and approves or denies the requests that name their email.
+
 import { db } from "@/db";
 import { categoryData, loggedHours } from "@/db/schema";
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
@@ -7,7 +10,7 @@ import { refresh } from "next/cache";
 import { after } from "next/server";
 import { coordinatorEmailFromToken } from "@/lib/coordinatorLink";
 import { formatDate } from "@/lib/formatDate";
-import { fullName } from "@/lib/personName";
+import { nameOr } from "@/lib/personName";
 import { schoolDateOf, schoolToday } from "@/lib/schoolDate";
 import { getStudentsByIds } from "@/lib/ssot";
 import { emailCoordinatorDecision } from "@/lib/studentEmails";
@@ -68,8 +71,7 @@ const waitingOn = (email: string, requestId: number) =>
     eq(loggedHours.status, "Pending Email Verification"),
   );
 
-const nameOf = (fName: string | null, lName: string | null) =>
-  fullName({ fName: fName ?? "", lName: lName ?? "" }) || "Unknown Student";
+const nameOf = (fName: string | null, lName: string | null) => nameOr({ fName, lName }, "Unknown Student");
 
 //--------------------------------------------------------------------------------------//
 //                                         Read                                         //

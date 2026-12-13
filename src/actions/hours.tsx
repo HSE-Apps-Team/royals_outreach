@@ -1,5 +1,8 @@
 "use server";
 
+// Server actions for a student's own hours: the Log Hours form, My Requests (edit or delete while
+// unverified) and goal progress.
+
 import { db } from "@/db";
 import { categoryData, clubData, loggedHours } from "@/db/schema";
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";

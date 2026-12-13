@@ -1,3 +1,5 @@
+// /preview: a development gallery of every shared component.
+
 import type { Metadata } from "next";
 import ComponentGallery from "./ComponentGallery";
 

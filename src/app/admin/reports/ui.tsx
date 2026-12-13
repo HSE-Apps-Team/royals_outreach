@@ -1,5 +1,8 @@
 "use client";
 
+// Admin Reports UI: pick a report and filters, then download it as an Excel file built in the
+// browser.
+
 import { useMemo, useState } from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import PageTitle from "@/app/components/pageTitle";

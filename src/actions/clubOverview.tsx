@@ -1,5 +1,8 @@
 "use server";
 
+// Server actions for the club panel Overview: waiting requests, member counts and upcoming
+// opportunities.
+
 import { db } from "@/db";
 import { categoryData, loggedHours, registrations, signUps } from "@/db/schema";
 import { and, asc, count, eq, gte, inArray, min, sql } from "drizzle-orm";

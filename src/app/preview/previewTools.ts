@@ -1,3 +1,5 @@
+// Helpers for the preview gallery: logging callbacks and printing props as JSX.
+
 import React from "react";
 
 // ================= Callbacks =================

@@ -1,5 +1,7 @@
 "use client";
 
+// Dialog for choosing a staff sponsor to add to a club.
+
 import React, { useState } from "react";
 import ModalShell from "./ModalShell";
 import SaveButton from "./saveButton";

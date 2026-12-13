@@ -1,5 +1,7 @@
 "use client";
 
+// Popover menu for the signed-in user, opened from the nav footer.
+
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import "bootstrap-icons/font/bootstrap-icons.css";

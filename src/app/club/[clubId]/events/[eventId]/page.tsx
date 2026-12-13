@@ -1,3 +1,5 @@
+// Event Attendance page: loads one event and its roster, then renders the attendance UI.
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";

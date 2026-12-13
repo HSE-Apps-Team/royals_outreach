@@ -1,5 +1,7 @@
 "use client";
 
+// Dropdown for switching between clubs.
+
 import ClubCard from "./clubCard";
 import "../css/student.css";
 

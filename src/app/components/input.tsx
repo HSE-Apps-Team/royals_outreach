@@ -1,5 +1,7 @@
 "use client";
 
+// Text input or textarea with label, hint, error and icon.
+
 import React, { useId } from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "../css/components.css";

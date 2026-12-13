@@ -10,7 +10,7 @@ import {
   studentClubMembership,
 } from "@/db/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { roundHours } from "@/lib/formatHours";
+import { roundHours, totalHours } from "@/lib/formatHours";
 
 // Goal progress for a student. Plain server code (not a server action) so pages and emails
 // can share it. The server actions in src/actions/hours.tsx are the entry points for pages.
@@ -121,12 +121,11 @@ export const getGoalProgressFor = async (studentId: number, options?: ClubsOptio
 
   const approved = [...logged.filter((r) => r.status === "Approved"), ...added];
   const pending = logged.filter((r) => r.status !== "Approved");
-  const sumHours = (rows: { hours: number }[]) => roundHours(rows.reduce((total, r) => total + r.hours, 0));
 
   return clubs.map((club) => {
     const inClub = (rows: typeof approved) => rows.filter((r) => r.clubId === club.clubId);
     const inCategory = (rows: typeof approved, categoryId: number) =>
-      sumHours(inClub(rows).filter((r) => r.categoryId === categoryId));
+      totalHours(inClub(rows).filter((r) => r.categoryId === categoryId));
     const categories = club.categories.map((c) => ({
       categoryId: c.categoryId,
       name: c.categoryName ?? "",
@@ -142,12 +141,12 @@ export const getGoalProgressFor = async (studentId: number, options?: ClubsOptio
       // Hours past a category's goal do not fill another category's share of the club goal
       earned: roundHours(categories.reduce((total, c) => total + Math.min(c.value, c.goal), 0)),
       goal,
-      pending: sumHours(inClub(pending)),
+      pending: totalHours(inClub(pending)),
       categories,
       noHoursNeeded: !!club.isExec && club.execNeedsHours === false,
       isExec: !!club.isExec,
       isActive: !!club.isActive,
-      added: sumHours(inClub(added)),
+      added: totalHours(inClub(added)),
     };
   });
 };

@@ -1,5 +1,8 @@
 "use client";
 
+// Hour Requests UI: filter, sort and page through requests, review them singly or in bulk, and see
+// a student's summary.
+
 import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import ClubSectionHeader from "@/app/components/clubSectionHeader";
