@@ -328,6 +328,105 @@
   outline-offset: 2px;
 }
 
+/* Create Event: date calendar beside the picked dates */
+.event-dialog-dates {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (max-width: 600px) {
+  .event-dialog-dates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.event-dialog-date-list .event-dialog-expected {
+  margin-top: 0;
+}
+
+.event-dialog-date-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: var(--space-2) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-dialog-date-chips .events-chip {
+  padding-right: 4px;
+}
+
+.date-picker {
+  padding: var(--space-3);
+  border: var(--border-cell) solid var(--secondarySilver);
+  border-radius: var(--radius-button);
+}
+
+.date-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+
+.date-picker-month {
+  font-size: 14px;
+  font-weight: var(--fw-bold);
+  color: var(--primaryBlue);
+}
+
+.date-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.date-picker-weekday {
+  padding-bottom: 2px;
+  font-size: 11px;
+  font-weight: var(--fw-bold);
+  text-align: center;
+  color: var(--mutedText);
+}
+
+.date-picker-day {
+  aspect-ratio: 1;
+  border: 1px solid transparent;
+  border-radius: var(--radius-button);
+  background: transparent;
+  font-size: 13px;
+  color: var(--inkText);
+  cursor: pointer;
+}
+
+.date-picker-day:hover {
+  background: var(--blueHover);
+}
+
+.date-picker-day:focus-visible {
+  outline: 3px solid var(--primaryRed);
+  outline-offset: 1px;
+}
+
+.date-picker-day-past {
+  color: var(--secondaryGray);
+}
+
+.date-picker-day-today {
+  border-color: var(--primaryBlue);
+  font-weight: var(--fw-bold);
+}
+
+.date-picker-day-on,
+.date-picker-day-on:hover {
+  background: var(--primaryBlue);
+  color: var(--white);
+  font-weight: var(--fw-bold);
+}
+
 .event-dialog-delete {
   margin-right: auto;
 }

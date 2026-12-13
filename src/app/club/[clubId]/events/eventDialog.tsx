@@ -9,11 +9,14 @@ import SaveButton from "@/app/components/saveButton";
 import IconButton from "@/app/components/iconButton";
 import Input from "@/app/components/input";
 import Checkbox from "@/app/components/checkbox";
+import MultiDatePicker from "./multiDatePicker";
 import "@/app/css/events.css";
 import { useToast } from "@/app/context/ToastContext";
 import { plural } from "@/lib/plural";
+import { formatDate } from "@/lib/formatDate";
 
 import {
+  createClubEvents,
   deleteClubEvent,
   saveClubEvent,
   type ClubEventSummary,
@@ -25,8 +28,13 @@ type EventDialogProps = {
   /** Null to create an event. */
   event: ClubEventSummary | null;
   groups: EventGroupOption[];
+  /** The school's date, where the date calendar opens. */
+  today: string;
   onClose: () => void;
 };
+
+/** Matches the server's limit on events made at once. */
+const MAX_DATES = 100;
 
 type DraftTime = {
   /** Stable React key; new times have no timeId yet. */
@@ -49,7 +57,7 @@ const blankTime = (key: number, location = ""): DraftTime => ({
 
 const endsBeforeStart = (t: DraftTime) => !!t.startTime && !!t.endTime && t.endTime <= t.startTime;
 
-export default function EventDialog({ clubId, event, groups, onClose }: EventDialogProps) {
+export default function EventDialog({ clubId, event, groups, today, onClose }: EventDialogProps) {
   const { showToast } = useToast();
   const isEdit = event !== null;
 
@@ -57,6 +65,9 @@ export default function EventDialog({ clubId, event, groups, onClose }: EventDia
   const [name, setName] = useState(event?.name ?? "");
   const [description, setDescription] = useState(event?.description ?? "");
   const [date, setDate] = useState(event?.date ?? "");
+  const [dates, setDates] = useState<string[]>([]);
+  // Creating always uses the calendar (one or many dates); editing changes one event's date
+  const many = !isEdit;
   const [times, setTimes] = useState<DraftTime[]>(() =>
     event ? event.times.map((t, key) => ({ key, ...t })) : [blankTime(0)],
   );
@@ -67,7 +78,7 @@ export default function EventDialog({ clubId, event, groups, onClose }: EventDia
   const required = groups.filter((g) => groupIds.includes(g.groupId)).reduce((sum, g) => sum + g.memberCount, 0);
   const valid =
     !!name.trim() &&
-    !!date &&
+    (many ? dates.length > 0 && dates.length <= MAX_DATES : !!date) &&
     groupIds.length > 0 &&
     times.length > 0 &&
     times.every((t) => t.startTime && t.endTime && !endsBeforeStart(t) && t.location.trim());
@@ -89,11 +100,9 @@ export default function EventDialog({ clubId, event, groups, onClose }: EventDia
 
     setSaving(true);
     try {
-      const result = await saveClubEvent(clubId, {
-        eventId: event?.eventId ?? null,
+      const shared = {
         name,
         description,
-        date,
         times: times.map(({ timeId, label, startTime, endTime, location }) => ({
           timeId,
           label,
@@ -102,9 +111,19 @@ export default function EventDialog({ clubId, event, groups, onClose }: EventDia
           location,
         })),
         groupIds,
-      });
+      };
+      const result = many
+        ? await createClubEvents(clubId, shared, dates)
+        : await saveClubEvent(clubId, { ...shared, eventId: event?.eventId ?? null, date });
       if (result.success) {
-        showToast(isEdit ? "Event saved." : "Event created. Assigned members can see it now.", "success");
+        showToast(
+          isEdit
+            ? "Event saved."
+            : dates.length > 1
+              ? `${plural(dates.length, "event")} created. Assigned members can see them now.`
+              : "Event created. Assigned members can see it now.",
+          "success",
+        );
         onClose();
       } else {
         showToast(result.error, "danger");
@@ -173,13 +192,19 @@ export default function EventDialog({ clubId, event, groups, onClose }: EventDia
             Cancel
           </SaveButton>
           <SaveButton onClick={handleSave} disabled={!valid || saving}>
-            {saving ? "Saving..." : isEdit ? "Save Event" : "Create Event"}
+            {saving
+              ? "Saving..."
+              : isEdit
+                ? "Save Event"
+                : dates.length > 1
+                  ? `Create ${plural(dates.length, "Event")}`
+                  : "Create Event"}
           </SaveButton>
         </>
       }
     >
       <div className="event-dialog">
-        <div className="event-dialog-row">
+        <div className={many ? undefined : "event-dialog-row"}>
           <Input
             label="Event Name"
             placeholder="e.g. December General Meeting"
@@ -187,7 +212,7 @@ export default function EventDialog({ clubId, event, groups, onClose }: EventDia
             onChange={(e) => setName(e.target.value)}
             required
           />
-          <Input label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+          {!many && <Input label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />}
         </div>
         <Input
           label="Description (Optional)"
@@ -255,6 +280,48 @@ export default function EventDialog({ clubId, event, groups, onClose }: EventDia
             Add Another Time
           </SaveButton>
         </fieldset>
+
+        {/* Dates (creating only) */}
+        {many && (
+          <fieldset className="event-dialog-section">
+            <legend className="event-dialog-heading">Dates</legend>
+            <p className="event-dialog-help">
+              Pick one date or as many as you need. Each date becomes its own event with the times and groups above.
+            </p>
+            <div className="event-dialog-dates">
+              <MultiDatePicker selected={dates} onChange={setDates} today={today} />
+              <div className="event-dialog-date-list" aria-live="polite">
+                <div className="event-dialog-expected">
+                  {dates.length === 0
+                    ? "No dates picked yet."
+                    : dates.length > MAX_DATES
+                      ? `Pick ${MAX_DATES} dates or fewer (${dates.length} picked).`
+                      : `${plural(dates.length, "date")} picked`}
+                </div>
+                {dates.length > 0 && (
+                  <>
+                    <ul className="event-dialog-date-chips">
+                      {dates.map((d) => (
+                        <li key={d} className="events-chip">
+                          {formatDate(d)}
+                          <IconButton
+                            icon="x"
+                            label={`Remove ${formatDate(d)}`}
+                            size={16}
+                            onClick={() => setDates((current) => current.filter((x) => x !== d))}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                    <SaveButton variant="ghost" size="sm" icon="x-circle" onClick={() => setDates([])}>
+                      Clear All
+                    </SaveButton>
+                  </>
+                )}
+              </div>
+            </div>
+          </fieldset>
+        )}
 
         {/* Groups */}
         <fieldset className="event-dialog-section">

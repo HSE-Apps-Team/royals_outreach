@@ -108,6 +108,7 @@ export default function EventsUI({ clubId, clubName, events, groups, today, init
           clubId={clubId}
           event={editing.event}
           groups={groups}
+          today={today}
           onClose={closeDialog}
         />
       )}

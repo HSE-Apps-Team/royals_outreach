@@ -135,6 +135,8 @@ export type EventResult = { success: true } | { success: false; error: string };
 
 export type SaveEventResult = { success: true; eventId: number } | { success: false; error: string };
 
+export type CreateEventsResult = { success: true; eventIds: number[] } | { success: false; error: string };
+
 export type MarkAttendanceResult =
   | { success: true; attendance: EventAttendance; alreadyCheckedIn: boolean }
   | { success: false; error: string; notAssigned?: boolean };
@@ -161,6 +163,8 @@ const MAX_DESCRIPTION = 1000;
 const MAX_LABEL = 40;
 const MAX_LOCATION = 120;
 const MAX_TIMES = 6;
+/** Most events Create Event's calendar makes at once. */
+const MAX_BULK_DATES = 100;
 const SEARCH_LIMIT = 6;
 
 const EVENT_NOT_FOUND = "This event no longer exists. The list has been updated.";
@@ -740,6 +744,64 @@ export const saveClubEvent = async (clubId: number, input: ClubEventInput): Prom
   await db.batch(queries as [BatchItem<"pg">, ...BatchItem<"pg">[]]);
   refresh();
   return { success: true, eventId };
+};
+
+// Creates the same event on each date picked in Create Event's calendar. Each date
+// becomes its own event with its own times, groups and attendance.
+export const createClubEvents = async (
+  clubId: number,
+  input: Omit<ClubEventInput, "eventId" | "date">,
+  dates: string[],
+): Promise<CreateEventsResult> => {
+  // Validate
+  const uniqueDates = [...new Set((Array.isArray(dates) ? dates : []).map(clean))].sort();
+  if (uniqueDates.length === 0) return { success: false, error: "Pick at least one date." };
+  if (uniqueDates.length > MAX_BULK_DATES) {
+    return { success: false, error: `You can create up to ${MAX_BULK_DATES} events at once.` };
+  }
+  if (!uniqueDates.every(isIsoDate)) return { success: false, error: "One of the dates is not a real date." };
+
+  const cleaned = cleanEventInput({ ...input, eventId: null, date: uniqueDates[0] });
+  if (typeof cleaned === "string") return { success: false, error: cleaned };
+  const { name, description, groupIds, times } = cleaned;
+
+  const clubGroups = await db
+    .select({ groupId: clubMemberGroups.groupId })
+    .from(clubMemberGroups)
+    .where(and(eq(clubMemberGroups.clubId, clubId), inArray(clubMemberGroups.groupId, groupIds)));
+  if (clubGroups.length !== groupIds.length) {
+    return { success: false, error: "A member group was removed by someone else. Reload the page and try again." };
+  }
+
+  // The events need their ids before their times and groups can be written. neon-http has no
+  // transactions, so if the batch fails every event made here is removed again.
+  const created = await db
+    .insert(clubEvents)
+    .values(uniqueDates.map((date) => ({ clubId, name, description: description || null, date })))
+    .returning({ eventId: clubEvents.eventId });
+  const eventIds = created.map((e) => e.eventId);
+  try {
+    await db.batch([
+      db.insert(clubEventTimes).values(
+        eventIds.flatMap((eventId) =>
+          times.map((t, sortOrder) => ({
+            eventId,
+            label: t.label || null,
+            startTime: t.startTime,
+            endTime: t.endTime,
+            location: t.location,
+            sortOrder,
+          })),
+        ),
+      ),
+      db.insert(clubEventGroups).values(eventIds.flatMap((eventId) => groupIds.map((groupId) => ({ eventId, groupId })))),
+    ]);
+  } catch (error) {
+    await db.delete(clubEvents).where(inArray(clubEvents.eventId, eventIds));
+    throw error;
+  }
+  refresh();
+  return { success: true, eventIds };
 };
 
 //--------------------------------------------------------------------------------------//
