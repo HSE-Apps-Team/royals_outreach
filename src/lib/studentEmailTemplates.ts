@@ -67,7 +67,7 @@ type StudentEmailBase = {
 //--------------------------------------------------------------------------------------//
 
 const FOOTER =
-  "You get these emails when hours you log are submitted, verified or reviewed. For questions about your hours, please email your club contacts.";
+  "You get these emails when hours you log are submitted, verified or reviewed. Questions about your hours? Reply to this email to reach your club contacts.";
 
 const greetingFor = (firstName: string) => (firstName ? `Hi ${firstName},` : "Hi,");
 
@@ -183,8 +183,12 @@ const reasonHtml = (reason: string) =>
     ? `<div style="margin:0 0 14px;padding:10px 12px;border-radius:6px;background:${RED_TINT};border-left:4px solid ${RED};font-size:14px"><strong>Reason:</strong> ${escape(reason)}</div>`
     : "";
 
-// The club's staff sponsors and execs, listed in the body so students know who to ask. The email's
-// Reply-To is the app-wide default (src/lib/email.ts), not these contacts.
+// The club's staff sponsors and execs, listed in the body so students know who to ask, and the
+// email's Reply-To, so a reply reaches them. With no contacts, src/lib/email.ts adds the app's
+// default Reply-To instead.
+const replyToContacts = (contacts: EmailContact[]): Pick<OutgoingEmail, "replyTo"> =>
+  contacts.length > 0 ? { replyTo: contacts.map((c) => c.email) } : {};
+
 const contactHtml = (contacts: EmailContact[]) =>
   contacts.length > 0
     ? paragraph(
@@ -282,7 +286,7 @@ export function studentLogSubmittedEmail({
     ...progressText(progress),
   ]);
 
-  return { to, subject, html, text };
+  return { to, subject, html, text, ...replyToContacts(contacts) };
 }
 
 //--------------------------------------------------------------------------------------//
@@ -355,7 +359,7 @@ export function studentCoordinatorDecisionEmail({
     ...progressText(progress),
   ]);
 
-  return { to, subject, html, text };
+  return { to, subject, html, text, ...replyToContacts(contacts) };
 }
 
 //--------------------------------------------------------------------------------------//
@@ -438,7 +442,7 @@ export function studentClubDecisionEmail({
     ...progressText(progress),
   ]);
 
-  return { to, subject, html, text };
+  return { to, subject, html, text, ...replyToContacts(contacts) };
 }
 
 //--------------------------------------------------------------------------------------//
@@ -506,7 +510,7 @@ export function studentAddedToClubEmail({
       ${contactHtml(contacts)}
       ${button("Log Hours", logLink)}`,
     footer:
-      "You get this email when a club adds you on Royals Outreach. For questions about the club, please email your club contacts.",
+      "You get this email when a club adds you on Royals Outreach. Questions about the club? Reply to this email to reach your club contacts.",
   });
 
   const text = [
@@ -529,5 +533,5 @@ export function studentAddedToClubEmail({
     "Royals Outreach · Hamilton Southeastern High School",
   ].join("\n");
 
-  return { to, subject, html, text };
+  return { to, subject, html, text, ...replyToContacts(contacts) };
 }

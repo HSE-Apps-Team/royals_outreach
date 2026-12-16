@@ -29,8 +29,8 @@ import {
 //     For testing, CLUB_EMAIL_DELAY_MINUTES=0 sends it right away (Undo can no longer stop it).
 //
 // Every email comes from the updates@ sender and lists the club's staff sponsors and student
-// execs as contacts. None sets its own Reply-To, so replies go to the default Reply-To that
-// src/lib/email.ts adds to every email (an app admin from hse-ssot).
+// execs as contacts, and uses them as its Reply-To. A club with no contacts gets the default
+// Reply-To that src/lib/email.ts adds (an app admin from hse-ssot).
 //
 // These run after the response (next/server's after), so they never slow down or fail the
 // action that caused them: problems are logged, not thrown.
