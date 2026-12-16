@@ -26,9 +26,13 @@ export default function WalkInDialog({ student, fromScan = false, busy = false, 
   const titleId = useId();
   const bodyId = useId();
 
-  const why = student.groupName
-    ? `They are in the ${student.groupName} group, which is not assigned to this event.`
-    : "They are a club member but are not in any member group.";
+  const groups = student.groupNames;
+  const why =
+    groups.length === 0
+      ? "They are a club member but are not in any member group."
+      : groups.length === 1
+        ? `They are in the ${groups[0]} group, which is not assigned to this event.`
+        : `They are in the ${groups.join(", ")} groups, none of which are assigned to this event.`;
 
   return (
     <CheckInPrompt

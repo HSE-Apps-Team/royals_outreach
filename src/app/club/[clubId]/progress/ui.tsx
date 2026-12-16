@@ -61,7 +61,7 @@ export default function HoursProgressUI({ clubId, progress }: HoursProgressUIPro
   const query = search.trim().toLowerCase();
   const visible = students.filter(
     (s) =>
-      (group === ALL || (group === NO_GROUP ? s.groupId === null : String(s.groupId) === group)) &&
+      (group === ALL || (group === NO_GROUP ? s.groups.length === 0 : s.groups.some((g) => String(g.groupId) === group))) &&
       (!query || `${fullName(s)} ${s.studentId}`.toLowerCase().includes(query)),
   );
   const selected = visible.find((s) => s.studentId === selectedId) ?? visible[0];
@@ -73,9 +73,10 @@ export default function HoursProgressUI({ clubId, progress }: HoursProgressUIPro
   };
 
   const hasGroups = groups.length > 0;
-  const hasNoGroup = hasGroups && students.some((s) => s.groupId === null);
-  // Group under each name, or the class when the club has no groups
-  const groupLabel = (s: StudentProgress) => (hasGroups ? (s.groupName ?? "No Group") : classLabel(s));
+  const hasNoGroup = hasGroups && students.some((s) => s.groups.length === 0);
+  // Groups under each name (a student can be in several), or the class when the club has no groups
+  const groupLabel = (s: StudentProgress) =>
+    hasGroups ? s.groups.map((g) => g.groupName).join(", ") || "No Group" : classLabel(s);
   const average = total.students > 0 ? Math.round((total.approved / total.students) * 10) / 10 : 0;
 
   return (

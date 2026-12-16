@@ -22,7 +22,7 @@ type StudentSearchProps = {
 const MAX_RESULTS = 6;
 
 const memberLine = (m: ClubMember) =>
-  [String(m.studentId), m.groupName, m.gradClass ? `Class Of ${m.gradClass}` : null].filter(Boolean).join(" · ");
+  [String(m.studentId), m.groups.map((g) => g.groupName).join(", "), m.gradClass ? `Class Of ${m.gradClass}` : null].filter(Boolean).join(" · ");
 
 // Search by name or student ID, then pick from the matches.
 export default function StudentSearch({ members, value, onChange, error }: StudentSearchProps) {

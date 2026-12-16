@@ -8,6 +8,7 @@ import SaveButton from "./saveButton";
 import IconButton from "./iconButton";
 import Select from "./select";
 import ListRow from "./listRow";
+import "bootstrap-icons/font/bootstrap-icons.css";
 import "../css/staff.css";
 import { fullName, type PersonName } from "@/lib/personName";
 
@@ -96,6 +97,15 @@ export default function AssignStaffDialog({
           <SaveButton variant="secondary" onClick={add}>
             Add
           </SaveButton>
+        </div>
+
+        {/* Staff who have never signed in are not on the list */}
+        <div className="staff-assign-note">
+          <i className="bi bi-info-circle" aria-hidden="true" />
+          <p>
+            Can&apos;t find an HSE staff member? Staff can&apos;t be added here until they have signed in to
+            Outreach. Ask them to sign in and assign themselves to this club.
+          </p>
         </div>
       </div>
     </ModalShell>

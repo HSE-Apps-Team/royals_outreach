@@ -1,6 +1,6 @@
 "use client";
 
-// Manage Members UI: sortable, searchable roster with bulk actions (remove, assign group, export).
+// Manage Members UI: sortable, searchable roster with bulk actions (remove, add to or remove from a group, export).
 
 import { useMemo, useState } from "react";
 import ClubSectionHeader from "@/app/components/clubSectionHeader";
@@ -27,12 +27,13 @@ import { plural } from "@/lib/plural";
 import {
   addNewStudentToClub,
   addStudentsToClub,
-  assignMembersToGroup,
+  addMembersToGroup,
   checkNewStudent,
   searchStudentList,
   getClubMembers,
   reactivateStudentForClub,
   removeMembersAndHistory,
+  removeMembersFromGroup,
   setMembersActive,
   type AddStudentsResult,
   type ClubGroup,
@@ -71,6 +72,8 @@ const byText = (a: string, b: string) =>
   a.localeCompare(b, undefined, { sensitivity: "base" });
 const byName = (a: ClubMember, b: ClubMember) =>
   byText(a.lName, b.lName) || byText(a.fName, b.fName);
+// A student can be in several groups, e.g. "Freshmen, Tutors"
+const groupNames = (m: ClubMember) => m.groups.map((g) => g.groupName).join(", ");
 
 // Ties fall back to last name, then first name
 const COMPARE: Record<SortKey, (a: ClubMember, b: ClubMember) => number> = {
@@ -80,8 +83,8 @@ const COMPARE: Record<SortKey, (a: ClubMember, b: ClubMember) => number> = {
     (a.gradClass ?? 9999) - (b.gradClass ?? 9999) || byName(a, b),
   // Students without a group go last
   group: (a, b) =>
-    Number(a.groupName === null) - Number(b.groupName === null) ||
-    byText(a.groupName ?? "", b.groupName ?? "") ||
+    Number(a.groups.length === 0) - Number(b.groups.length === 0) ||
+    byText(groupNames(a), groupNames(b)) ||
     byName(a, b),
   status: (a, b) => Number(b.isActive) - Number(a.isActive) || byName(a, b),
 };
@@ -97,7 +100,7 @@ const DATA_COLUMNS: {
   { key: "lName", label: "Last Name", value: (m) => m.lName },
   { key: "email", label: "Email", value: (m) => m.email },
   { key: "gradClass", label: "Grad Class", value: (m) => m.gradClass ?? "" },
-  { key: "group", label: "Member Group", value: (m) => m.groupName ?? "" },
+  { key: "group", label: "Member Groups", value: groupNames },
   {
     key: "status",
     label: "Status",
@@ -154,11 +157,11 @@ export default function ManageMembersUI({
           String(m.gradClass) !== filters.gradClass
         )
           return false;
-        if (filters.group === NO_GROUP && m.groupId !== null) return false;
+        if (filters.group === NO_GROUP && m.groups.length > 0) return false;
         if (
           filters.group !== ALL &&
           filters.group !== NO_GROUP &&
-          String(m.groupId) !== filters.group
+          !m.groups.some((g) => String(g.groupId) === filters.group)
         )
           return false;
         if (filters.status === LEFT_SCHOOL) {
@@ -322,8 +325,10 @@ export default function ManageMembersUI({
       header: columnHead(column),
       render: (m: MemberRow) => {
         if (column.key === "group") {
-          return (
-            m.groupName ?? <span className="club-muted-line">No Group</span>
+          return m.groups.length > 0 ? (
+            groupNames(m)
+          ) : (
+            <span className="club-muted-line">No Group</span>
           );
         }
         if (column.key === "status") {
@@ -480,7 +485,7 @@ export default function ManageMembersUI({
                     icon="people"
                     onClick={() => setDialog("group")}
                   >
-                    Assign To Group
+                    Change Groups
                   </SaveButton>
                   {inactiveSelectedIds.length > 0 && (
                     <SaveButton
@@ -568,12 +573,18 @@ export default function ManageMembersUI({
           groups={groups}
           groupsHref={groupsHref}
           onClose={() => setDialog(null)}
-          onAssign={(groupId) =>
+          onAdd={(groupId) =>
             runOnSelected(
-              () => assignMembersToGroup(clubId, selectedIds, groupId),
+              () => addMembersToGroup(clubId, selectedIds, groupId),
+              `Added ${plural(selectedIds.length, "student")} to ${groups.find((g) => g.groupId === groupId)?.groupName}.`,
+            )
+          }
+          onRemove={(groupId) =>
+            runOnSelected(
+              () => removeMembersFromGroup(clubId, selectedIds, groupId),
               groupId === null
-                ? `Removed ${plural(selectedIds.length, "student")} from their group.`
-                : `Assigned ${plural(selectedIds.length, "student")} to ${groups.find((g) => g.groupId === groupId)?.groupName}.`,
+                ? `Removed ${plural(selectedIds.length, "student")} from every group.`
+                : `Removed ${plural(selectedIds.length, "student")} from ${groups.find((g) => g.groupId === groupId)?.groupName}.`,
             )
           }
         />

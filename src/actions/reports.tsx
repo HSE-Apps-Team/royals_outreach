@@ -210,7 +210,6 @@ export const getReportData = async (): Promise<ReportData> => {
       .from(studentClubMembership)
       .innerJoin(clubData, eq(clubData.clubId, studentClubMembership.clubId))
       .where(liveClub),
-    // Each student is in at most one group per club
     db
       .select({
         studentId: studentClubGroupAssignment.studentId,
@@ -288,7 +287,14 @@ export const getReportData = async (): Promise<ReportData> => {
       .from(registrations),
   ]);
 
-  const groupFor = new Map(groups.map((g) => [`${g.studentId}:${g.clubId}`, g.groupName ?? ""]));
+  // A student can be in several groups in one club: list them all, e.g. "Freshmen, Tutors"
+  const groupFor = new Map<string, string[]>();
+  for (const g of groups) {
+    const key = `${g.studentId}:${g.clubId}`;
+    const names = groupFor.get(key) ?? [];
+    if (g.groupName && !names.includes(g.groupName)) names.push(g.groupName);
+    groupFor.set(key, names);
+  }
 
   return {
     today: schoolToday(),
@@ -311,7 +317,7 @@ export const getReportData = async (): Promise<ReportData> => {
         // A missing status counts as active
         isActive: m.isActive ?? true,
         isExec: m.isExec ?? false,
-        groupName: groupFor.get(`${m.studentId}:${m.clubId}`) || null,
+        groupName: groupFor.get(`${m.studentId}:${m.clubId}`)?.sort().join(", ") || null,
       })),
     roles: roles
       .filter((r) => r.studentId !== null && r.clubId !== null)

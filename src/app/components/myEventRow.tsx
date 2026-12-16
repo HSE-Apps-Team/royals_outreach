@@ -70,7 +70,7 @@ export default function MyEventRow({ event, variant = "upcoming", today = "", cl
           {myEventStatus(event)}
         </Badge>
       ) : (
-        <div className="my-event-row-group">{event.groupName ? `Assigned to ${event.groupName}` : "Walk In"}</div>
+        <div className="my-event-row-group">{event.groupNames.length > 0 ? `Assigned to ${event.groupNames.join(", ")}` : "Walk In"}</div>
       )}
     </div>
   );

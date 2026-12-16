@@ -71,9 +71,9 @@ export type RosterStudent = {
   fName: string;
   lName: string;
   email: string;
-  /** Their member group in this club (at most one), or null. */
-  groupName: string | null;
-  /** An active member in one of the event's groups. Anyone else is a walk in. */
+  /** Every member group they are in in this club, by name (a student can be in several). */
+  groupNames: string[];
+  /** An active member in at least one of the event's groups. Anyone else is a walk in. */
   isAssigned: boolean;
   attendance: EventAttendance | null;
 };
@@ -126,8 +126,8 @@ export type MyEvent = {
   /** ISO date, e.g. "2026-12-02". */
   date: string;
   times: ClubEventTime[];
-  /** The student's group that the event is assigned to, or null for a walk in. */
-  groupName: string | null;
+  /** The student's groups that the event is assigned to (it shows once even when several are), or empty for a walk in. */
+  groupNames: string[];
   attendance: EventAttendance | null;
 };
 
@@ -273,16 +273,17 @@ const describeStudents = async (clubId: number, eventId: number, studentIds: num
 
   const [students, groups, eventGroups, activeMembers, rows] = await Promise.all([
     getStudentsByIds(studentIds),
-    // Each student is in at most one group per club
+    // A student can be in several groups in one club
     db
-      .select({
+      .selectDistinct({
         studentId: studentClubGroupAssignment.studentId,
         groupId: clubMemberGroups.groupId,
         groupName: clubMemberGroups.groupName,
       })
       .from(studentClubGroupAssignment)
       .innerJoin(clubMemberGroups, eq(clubMemberGroups.groupId, studentClubGroupAssignment.groupId))
-      .where(and(eq(clubMemberGroups.clubId, clubId), inArray(studentClubGroupAssignment.studentId, studentIds))),
+      .where(and(eq(clubMemberGroups.clubId, clubId), inArray(studentClubGroupAssignment.studentId, studentIds)))
+      .orderBy(asc(clubMemberGroups.groupName), asc(clubMemberGroups.groupId)),
     db.select({ groupId: clubEventGroups.groupId }).from(clubEventGroups).where(eq(clubEventGroups.eventId, eventId)),
     db
       .select({ studentId: studentClubMembership.studentId })
@@ -300,7 +301,7 @@ const describeStudents = async (clubId: number, eventId: number, studentIds: num
       .where(and(eq(clubEventAttendance.eventId, eventId), inArray(clubEventAttendance.studentId, studentIds))),
   ]);
 
-  const groupByStudent = new Map(groups.map((g) => [g.studentId, g]));
+  const groupsByStudent = groupBy(groups, (g) => g.studentId);
   const eventGroupIds = new Set(eventGroups.map((g) => g.groupId));
   const active = new Set(activeMembers.map((m) => m.studentId));
   const rowByStudent = new Map(rows.map((r) => [r.studentId, r]));
@@ -308,7 +309,7 @@ const describeStudents = async (clubId: number, eventId: number, studentIds: num
   return [...new Set(studentIds)].flatMap((id) => {
     const s = students.get(id);
     if (!s) return [];
-    const group = groupByStudent.get(id);
+    const myGroups = groupsByStudent.get(id) ?? [];
     const row = rowByStudent.get(id);
     return [
       {
@@ -316,8 +317,8 @@ const describeStudents = async (clubId: number, eventId: number, studentIds: num
         fName: s.fName,
         lName: s.lName,
         email: s.email,
-        groupName: group?.groupName ?? null,
-        isAssigned: active.has(id) && !!group && eventGroupIds.has(group.groupId),
+        groupNames: myGroups.map((g) => g.groupName ?? ""),
+        isAssigned: active.has(id) && myGroups.some((g) => eventGroupIds.has(g.groupId)),
         attendance: row ? toAttendance(row) : null,
       },
     ];
@@ -598,8 +599,16 @@ const getEventsFor = async (studentId: number): Promise<MyEvent[]> => {
     timesAndGroups(eventIds),
   ]);
 
+  // An event assigned to several of the student's groups is still one event, naming each group
   const groupNameById = new Map(myGroups.map((g) => [g.groupId, g.groupName ?? ""]));
-  const groupByEvent = new Map(assigned.map((a) => [a.eventId, groupNameById.get(a.groupId) ?? null]));
+  const groupsByEvent = new Map<number, string[]>();
+  for (const a of assigned) {
+    const name = groupNameById.get(a.groupId);
+    if (name === undefined) continue;
+    const names = groupsByEvent.get(a.eventId) ?? [];
+    if (!names.includes(name)) names.push(name);
+    groupsByEvent.set(a.eventId, names);
+  }
   const rowByEvent = new Map(myRows.map((r) => [r.eventId, r]));
 
   return events.map(({ event, clubName }) => {
@@ -612,7 +621,7 @@ const getEventsFor = async (studentId: number): Promise<MyEvent[]> => {
       description: event.description ?? "",
       date: event.date,
       times: timesFor(event.eventId),
-      groupName: groupByEvent.get(event.eventId) ?? null,
+      groupNames: (groupsByEvent.get(event.eventId) ?? []).sort((a, b) => a.localeCompare(b)),
       attendance: row ? toAttendance(row) : null,
     };
   });

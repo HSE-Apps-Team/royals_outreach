@@ -33,7 +33,7 @@ type MemberGroupsUIProps = {
 
 const SEARCH_LIMIT = 5;
 
-// Students who left school or are not on the student list can stay in their group but not join one
+// Students who left school or are not on the student list can stay in their groups but not join one
 const canJoinGroup = (m: ClubMember) => !m.leftSchool && !m.unknownStudent;
 
 export default function MemberGroupsUI({ clubId, clubName, initialGroups, categories, members }: MemberGroupsUIProps) {
@@ -48,8 +48,6 @@ export default function MemberGroupsUI({ clubId, clubName, initialGroups, catego
   const [query, setQuery] = useState("");
   const [paste, setPaste] = useState("");
   const [pasteMessage, setPasteMessage] = useState("");
-  // Pasted students who are already in another group, waiting on a move decision
-  const [pasteConflicts, setPasteConflicts] = useState<number[]>([]);
   const [rosterOpen, setRosterOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<MemberGroup | null>(null);
   const [error, setError] = useState("");
@@ -59,11 +57,18 @@ export default function MemberGroupsUI({ clubId, clubName, initialGroups, catego
   const current = groups.find((g) => g.groupId === selectedId) ?? groups[0];
 
   const memberById = useMemo(() => new Map(members.map((m) => [m.studentId, m])), [members]);
-  // Each student is in at most one group, so this is where they are right now (unsaved included)
-  const groupOfStudent = useMemo(
-    () => new Map(groups.flatMap((g) => g.studentIds.map((id) => [id, g] as const))),
-    [groups],
-  );
+  // Every group each student is in right now (unsaved changes included). A student can be in several.
+  const groupsOfStudent = useMemo(() => {
+    const map = new Map<number, MemberGroup[]>();
+    for (const g of groups) for (const id of g.studentIds) map.set(id, [...(map.get(id) ?? []), g]);
+    return map;
+  }, [groups]);
+  // The other groups a student is in, e.g. "Tutors, Officers"
+  const otherGroupNames = (studentId: number) =>
+    (groupsOfStudent.get(studentId) ?? [])
+      .filter((g) => g.groupId !== current?.groupId)
+      .map((g) => g.groupName || "Untitled Group")
+      .join(", ");
 
   const updateCurrent = (change: (g: MemberGroup) => MemberGroup) => {
     if (!current) return;
@@ -76,7 +81,6 @@ export default function MemberGroupsUI({ clubId, clubName, initialGroups, catego
     setQuery("");
     setPaste("");
     setPasteMessage("");
-    setPasteConflicts([]);
   };
 
   const addGroup = () => {
@@ -99,21 +103,9 @@ export default function MemberGroupsUI({ clubId, clubName, initialGroups, catego
         : [...g.categoryIds, categoryId],
     }));
 
-  const addStudents = (ids: number[]) => updateCurrent((g) => ({ ...g, studentIds: [...g.studentIds, ...ids] }));
-
-  // Takes students out of their current groups and puts them in the open one
-  const moveStudents = (studentIds: number[]) => {
-    if (!current) return;
-    setGroups((prev) =>
-      prev.map((g) =>
-        g.groupId === current.groupId
-          ? { ...g, studentIds: [...g.studentIds, ...studentIds.filter((id) => !g.studentIds.includes(id))] }
-          : { ...g, studentIds: g.studentIds.filter((id) => !studentIds.includes(id)) },
-      ),
-    );
-    setPasteConflicts((prev) => prev.filter((id) => !studentIds.includes(id)));
-    setError("");
-  };
+  // Adds students to the open group. Their other groups stay.
+  const addStudents = (ids: number[]) =>
+    updateCurrent((g) => ({ ...g, studentIds: [...g.studentIds, ...ids.filter((id) => !g.studentIds.includes(id))] }));
 
   // Sum of the goals of the categories this group earns hours in
   const groupGoal = current
@@ -132,7 +124,6 @@ export default function MemberGroupsUI({ clubId, clubName, initialGroups, catego
     if (!current) return;
     const tokens = paste.split(/[\s,;]+/).filter(Boolean);
     const added: number[] = [];
-    const conflicts: number[] = [];
     const notMembers: string[] = [];
     const leftSchool: number[] = [];
     let alreadyHere = 0;
@@ -144,16 +135,13 @@ export default function MemberGroupsUI({ clubId, clubName, initialGroups, catego
         return;
       }
       const id = member.studentId;
-      if (added.includes(id) || conflicts.includes(id) || leftSchool.includes(id)) return;
-      const inGroup = groupOfStudent.get(id);
-      if (inGroup?.groupId !== current.groupId && !canJoinGroup(member)) leftSchool.push(id);
-      else if (!inGroup) added.push(id);
-      else if (inGroup.groupId === current.groupId) alreadyHere++;
-      else conflicts.push(id);
+      if (added.includes(id) || leftSchool.includes(id)) return;
+      if (current.studentIds.includes(id)) alreadyHere++;
+      else if (!canJoinGroup(member)) leftSchool.push(id);
+      else added.push(id);
     });
 
     addStudents(added);
-    setPasteConflicts(conflicts);
     // Leave anything that is not a club member in the box so it can be fixed
     setPaste(notMembers.join("\n"));
     setPasteMessage(
@@ -224,7 +212,9 @@ export default function MemberGroupsUI({ clubId, clubName, initialGroups, catego
         <i className="bi bi-info-circle" aria-hidden="true" />
         <p>
           Member groups are for clubs where different students have different requirements. If everyone in the club
-          has the same requirements, put everyone in one member group.
+          has the same requirements, put everyone in one member group. A student can be in more than one group: they
+          get the categories of every group they are in, and an event assigned to several of their groups shows up
+          once.
         </p>
       </div>
 
@@ -343,7 +333,8 @@ export default function MemberGroupsUI({ clubId, clubName, initialGroups, catego
               {results.length > 0 && (
                 <div className="club-groups-results">
                   {results.map((m) => {
-                    const inGroup = groupOfStudent.get(m.studentId);
+                    const inThisGroup = current.studentIds.includes(m.studentId);
+                    const alsoIn = otherGroupNames(m.studentId);
                     return (
                       <div key={m.studentId} className="club-groups-result">
                         <span className="club-groups-result-text">
@@ -351,13 +342,16 @@ export default function MemberGroupsUI({ clubId, clubName, initialGroups, catego
                           <span className="club-muted-line">
                             {" "}
                             · ID {m.studentId} · {m.email}
+                            {alsoIn && ` · ${inThisGroup ? "Also In" : "In"} ${alsoIn}`}
                           </span>
                         </span>
-                        {inGroup?.groupId !== current.groupId && !canJoinGroup(m) ? (
+                        {inThisGroup ? (
+                          <span className="club-groups-result-action">In This Group</span>
+                        ) : !canJoinGroup(m) ? (
                           <span className="club-groups-result-action">
                             {m.leftSchool ? "Left School" : "Not On Student List"}
                           </span>
-                        ) : !inGroup ? (
+                        ) : (
                           <SaveButton
                             size="sm"
                             icon="person-plus"
@@ -368,23 +362,6 @@ export default function MemberGroupsUI({ clubId, clubName, initialGroups, catego
                           >
                             Add
                           </SaveButton>
-                        ) : inGroup.groupId === current.groupId ? (
-                          <span className="club-groups-result-action">In This Group</span>
-                        ) : (
-                          <span className="club-groups-result-move">
-                            <span className="club-muted-line">In {inGroup.groupName || "Untitled Group"}</span>
-                            <SaveButton
-                              size="sm"
-                              variant="secondary"
-                              icon="arrow-left-right"
-                              onClick={() => {
-                                moveStudents([m.studentId]);
-                                setQuery("");
-                              }}
-                            >
-                              Move To This Group
-                            </SaveButton>
-                          </span>
                         )}
                       </div>
                     );
@@ -422,46 +399,6 @@ export default function MemberGroupsUI({ clubId, clubName, initialGroups, catego
                 </span>
               </div>
 
-              {/* Pasted students already in another group */}
-              {pasteConflicts.length > 0 && (
-                <div className="club-groups-conflicts">
-                  <p className="club-groups-conflicts-title">
-                    {pasteConflicts.length === 1
-                      ? "1 student is already in another group."
-                      : `${pasteConflicts.length} students are already in other groups.`}{" "}
-                    Move them to {current.groupName || "this group"}?
-                  </p>
-                  <div className="club-groups-results">
-                    {pasteConflicts.map((id) => {
-                      const m = memberById.get(id);
-                      return (
-                        <div key={id} className="club-groups-result">
-                          <span className="club-groups-result-text">
-                            <span className="club-groups-result-name">{m ? fullName(m) : `Student ${id}`}</span>
-                            <span className="club-muted-line"> · ID {id}</span>
-                          </span>
-                          <span className="club-groups-result-move">
-                            <span className="club-muted-line">
-                              In {groupOfStudent.get(id)?.groupName || "Untitled Group"}
-                            </span>
-                            <SaveButton size="sm" variant="secondary" icon="arrow-left-right" onClick={() => moveStudents([id])}>
-                              Move
-                            </SaveButton>
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <div className="club-groups-conflicts-buttons">
-                    <SaveButton size="sm" variant="secondary" onClick={() => setPasteConflicts([])}>
-                      Keep Them Where They Are
-                    </SaveButton>
-                    <SaveButton size="sm" icon="arrow-left-right" onClick={() => moveStudents(pasteConflicts)}>
-                      Move All To This Group
-                    </SaveButton>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         )}
@@ -492,7 +429,7 @@ export default function MemberGroupsUI({ clubId, clubName, initialGroups, catego
       {pendingDelete && (
         <ConfirmDialog
           title="Delete Group"
-          message={`Delete ${pendingDelete.groupName || "this group"}? Its ${plural(pendingDelete.studentIds.length, "student")} will have no group. Nothing changes until you save.`}
+          message={`Delete ${pendingDelete.groupName || "this group"}? Its ${plural(pendingDelete.studentIds.length, "student")} will be taken out of it and keep any other groups they are in. Nothing changes until you save.`}
           confirmLabel="Delete Group"
           onConfirm={() => deleteGroup(pendingDelete)}
           onClose={() => setPendingDelete(null)}

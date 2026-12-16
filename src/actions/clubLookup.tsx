@@ -18,6 +18,7 @@ export type ClubLookupStudent = {
   lName: string;
   email: string;
   gradClass: number | null;
+  /** Every member group the student is in, e.g. "Freshmen, Tutors", or null for none. */
   groupName: string | null;
   /** The categories open to the student, with approved hours (logged and added). */
   categories: CategoryHours[];
@@ -67,7 +68,7 @@ export const getClubLookup = async (clubId: number): Promise<ClubLookup | null> 
       lName: s.lName,
       email: emailOf.get(s.studentId) ?? "",
       gradClass: s.gradClass,
-      groupName: s.groupName,
+      groupName: s.groups.map((g) => g.groupName).join(", ") || null,
       categories: s.categories,
       added: addedOf.get(s.studentId) ?? 0,
       logs: logsOf.get(s.studentId) ?? [],

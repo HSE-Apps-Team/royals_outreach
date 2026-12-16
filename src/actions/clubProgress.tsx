@@ -28,8 +28,8 @@ export type StudentProgress = {
   fName: string;
   lName: string;
   gradClass: number | null;
-  groupId: number | null;
-  groupName: string | null;
+  /** Their member groups in this club. A student can be in several. */
+  groups: { groupId: number; groupName: string }[];
   /** Approved hours toward the goal, each category counted up to its own goal. */
   earned: number;
   /** Every approved hour, including hours past a category's goal. */
@@ -79,8 +79,8 @@ const capped = (c: CategoryHours) => {
 //                                         Read                                         //
 //--------------------------------------------------------------------------------------//
 
-// Every active member's hours against the categories open to them. A student in a member
-// group gets that group's categories; a student with no group gets every category in the club.
+// Every active member's hours against the categories open to them. A student in member groups
+// gets every category of those groups (each once); a student with no group gets every category.
 // `includeInactive` adds inactive members to the student list; the club totals still leave them out.
 export const getClubProgress = async (
   clubId: number,
@@ -138,9 +138,10 @@ export const getClubProgress = async (
   const students: StudentProgress[] = members
     .filter((m) => includeInactive || m.isActive)
     .map((m) => {
-      const groupCategoryIds = new Set(groupLinks.filter((l) => l.groupId === m.groupId).map((l) => l.categoryId));
+      const myGroupIds = new Set(m.groups.map((g) => g.groupId));
+      const groupCategoryIds = new Set(groupLinks.filter((l) => l.groupId !== null && myGroupIds.has(l.groupId)).map((l) => l.categoryId));
       const own: CategoryHours[] = categories
-        .filter((c) => m.groupId === null || groupCategoryIds.has(c.categoryId))
+        .filter((c) => m.groups.length === 0 || groupCategoryIds.has(c.categoryId))
         .map((c) => ({
           categoryId: c.categoryId,
           name: c.categoryName,
@@ -155,8 +156,7 @@ export const getClubProgress = async (
         fName: m.fName,
         lName: m.lName,
         gradClass: m.gradClass,
-        groupId: m.groupId,
-        groupName: m.groupName,
+        groups: m.groups,
         earned: sum(own, (c) => capped(c).value),
         approved: sum(own, (c) => c.value),
         goal: sum(own, (c) => c.goal),

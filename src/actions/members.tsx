@@ -1,7 +1,7 @@
 "use server";
 
 // Server actions for a club's members: the roster, adding students (one at a time, pasted lists or
-// spreadsheets), removing them and assigning groups.
+// spreadsheets), removing them and adding them to or removing them from groups.
 
 import { db } from "@/db";
 import {
@@ -47,8 +47,8 @@ export type ClubMember = {
   lName: string;
   email: string;
   gradClass: number | null;
-  groupId: number | null;
-  groupName: string | null;
+  /** Their member groups in this club, by name. A student can be in several. */
+  groups: ClubGroup[];
   isActive: boolean;
   isExec: boolean;
   /** Inactive on the student list: graduated or left the school. */
@@ -295,18 +295,24 @@ export const getClubMembers = async (clubId: number): Promise<ClubMember[]> => {
       })
       .from(studentClubMembership)
       .where(eq(studentClubMembership.clubId, clubId)),
-    // Each student is in at most one group per club
     db
-      .select({
+      .selectDistinct({
         studentId: studentClubGroupAssignment.studentId,
         groupId: clubMemberGroups.groupId,
         groupName: clubMemberGroups.groupName,
       })
       .from(studentClubGroupAssignment)
       .innerJoin(clubMemberGroups, eq(studentClubGroupAssignment.groupId, clubMemberGroups.groupId))
-      .where(eq(clubMemberGroups.clubId, clubId)),
+      .where(eq(clubMemberGroups.clubId, clubId))
+      .orderBy(clubMemberGroups.groupName, clubMemberGroups.groupId),
   ]);
-  const groupByStudent = new Map(groups.map((g) => [g.studentId, g]));
+  const groupsByStudent = new Map<number, ClubGroup[]>();
+  for (const g of groups) {
+    if (g.studentId === null) continue;
+    const list = groupsByStudent.get(g.studentId) ?? [];
+    list.push({ groupId: g.groupId, groupName: g.groupName ?? "" });
+    groupsByStudent.set(g.studentId, list);
+  }
 
   // A student listed twice in one club shows once
   const seen = new Set<number>();
@@ -319,15 +325,13 @@ export const getClubMembers = async (clubId: number): Promise<ClubMember[]> => {
 
   const members = rows.map((m): ClubMember => {
     const student = students.get(m.studentId);
-    const group = groupByStudent.get(m.studentId);
     return {
       studentId: m.studentId,
       fName: student?.fName ?? "Unknown",
       lName: student?.lName ?? "Student",
       email: student?.email ?? "",
       gradClass: student?.gradClass ?? null,
-      groupId: group?.groupId ?? null,
-      groupName: group?.groupName ?? null,
+      groups: groupsByStudent.get(m.studentId) ?? [],
       isActive: m.isActive ?? true,
       isExec: m.isExec ?? false,
       leftSchool: student ? !student.active : false,
@@ -644,47 +648,67 @@ export const setMembersActive = async (
   return { success: true, count: ids.length };
 };
 
-// Replaces each student's group in this club. A null group removes them from their group.
-// Students who left school cannot be put in a group.
-export const assignMembersToGroup = async (
+const groupInClub = async (clubId: number, groupId: number) => {
+  const [group] = await db
+    .select({ groupId: clubMemberGroups.groupId })
+    .from(clubMemberGroups)
+    .where(and(eq(clubMemberGroups.groupId, groupId), eq(clubMemberGroups.clubId, clubId)));
+  return !!group;
+};
+
+// Adds students to one group in this club. Their other groups stay, since a student can be in
+// several. Students already in the group are skipped. Students who left school cannot join a group.
+export const addMembersToGroup = async (
+  clubId: number,
+  studentIds: number[],
+  groupId: number,
+): Promise<{ success: boolean; count: number; error?: string }> => {
+  const ids = toIds(studentIds);
+  if (ids.length === 0) return { success: true, count: 0 };
+
+  const [inClub, current, existing] = await Promise.all([
+    groupInClub(clubId, groupId),
+    checkCurrentStudents(ids),
+    db
+      .select({ studentId: studentClubGroupAssignment.studentId })
+      .from(studentClubGroupAssignment)
+      .where(and(eq(studentClubGroupAssignment.groupId, groupId), inArray(studentClubGroupAssignment.studentId, ids))),
+  ]);
+  if (!inClub) return { success: false, count: 0, error: "That group is not in this club." };
+
+  const refused = [...current.inactive, ...current.missing];
+  if (refused.length > 0) return { success: false, count: 0, error: notCurrentMessage(refused, "put in a group") };
+
+  const already = new Set(existing.map((e) => e.studentId));
+  const joining = ids.filter((id) => !already.has(id));
+  if (joining.length > 0) {
+    await db.insert(studentClubGroupAssignment).values(joining.map((studentId) => ({ studentId, groupId })));
+  }
+  return { success: true, count: ids.length };
+};
+
+// Takes students out of one group in this club, or out of every group when groupId is null.
+export const removeMembersFromGroup = async (
   clubId: number,
   studentIds: number[],
   groupId: number | null,
 ): Promise<{ success: boolean; count: number; error?: string }> => {
   const ids = toIds(studentIds);
   if (ids.length === 0) return { success: true, count: 0 };
-
-  if (groupId !== null) {
-    const [group, current] = await Promise.all([
-      db
-        .select({ groupId: clubMemberGroups.groupId })
-        .from(clubMemberGroups)
-        .where(and(eq(clubMemberGroups.groupId, groupId), eq(clubMemberGroups.clubId, clubId))),
-      checkCurrentStudents(ids),
-    ]);
-    if (!group[0]) return { success: false, count: 0, error: "That group is not in this club." };
-
-    const refused = [...current.inactive, ...current.missing];
-    if (refused.length > 0) return { success: false, count: 0, error: notCurrentMessage(refused, "put in a group") };
+  if (groupId !== null && !(await groupInClub(clubId, groupId))) {
+    return { success: false, count: 0, error: "That group is not in this club." };
   }
 
-  const removeCurrent = db
+  await db
     .delete(studentClubGroupAssignment)
     .where(
       and(
         inArray(studentClubGroupAssignment.studentId, ids),
-        inArray(studentClubGroupAssignment.groupId, clubGroupIds(clubId)),
+        groupId === null
+          ? inArray(studentClubGroupAssignment.groupId, clubGroupIds(clubId))
+          : eq(studentClubGroupAssignment.groupId, groupId),
       ),
     );
-
-  if (groupId === null) {
-    await removeCurrent;
-  } else {
-    await db.batch([
-      removeCurrent,
-      db.insert(studentClubGroupAssignment).values(ids.map((studentId) => ({ studentId, groupId }))),
-    ]);
-  }
   return { success: true, count: ids.length };
 };
 
