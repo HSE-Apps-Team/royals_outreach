@@ -6,7 +6,6 @@ import { createHash } from "node:crypto";
 //   RESEND_API_KEY     required to send anything
 //   EMAIL_FROM         sender, default "Royals Outreach <info@royalsoutreach.com>"
 //   EMAIL_FROM_UPDATES sender of student emails, default "Royals Outreach <updates@royalsoutreach.com>"
-//   EMAIL_REPLY_TO     optional address replies go to when an email does not set its own
 //   EMAIL_LIVE         "true" once the site launches. Until then, production sends every email to
 //                      a test inbox instead of the real person (see PRELAUNCH_INBOXES below).
 //   EMAIL_REDIRECT_TO  outside production, every email goes here instead of the real person.
@@ -19,7 +18,7 @@ export type OutgoingEmail = {
   subject: string;
   html: string;
   text: string;
-  /** Where replies go. Falls back to EMAIL_REPLY_TO. */
+  /** Where replies go. Falls back to the default Reply-To (defaultReplyTo below). */
   replyTo?: string[];
   /** "updates" for emails to students and staff; coordinators get the default sender. */
   sender?: "default" | "updates";
@@ -35,13 +34,35 @@ const UPDATES_FROM = "Royals Outreach <updates@royalsoutreach.com>";
 // Resend takes up to 50 reply-to addresses.
 const MAX_REPLY_TO = 50;
 
-// Before launch, production email goes to these inboxes instead of the real people. Everything
-// goes to the personal inbox for now, since the school's filter quarantines this domain's mail;
-// school addresses go back to the school test account once district IT allowlists it.
+// Every email gets a Reply-To. In Dec 2026 tests, the district's Microsoft filter quarantined
+// about half of these emails as phishing when they had no Reply-To, and none when they had one
+// (a district or an outside address alike). An email without its own Reply-To uses the first
+// app admin in hse-ssot with an @hse.k12.in.us address, or FALLBACK_REPLY_TO if there is none.
+const FALLBACK_REPLY_TO = "hseappsteam@gmail.com";
+const REPLY_TO_CACHE_MS = 10 * 60 * 1000;
+let cachedReplyTo: { email: string; at: number } | null = null;
+
+async function defaultReplyTo(): Promise<string> {
+  if (cachedReplyTo && Date.now() - cachedReplyTo.at < REPLY_TO_CACHE_MS) return cachedReplyTo.email;
+  try {
+    // Loaded here so the modules that only need appUrl() don't pull in the database
+    const { findStaffAppAdminEmail } = await import("@/lib/ssot");
+    const email = (await findStaffAppAdminEmail()) ?? FALLBACK_REPLY_TO;
+    cachedReplyTo = { email, at: Date.now() };
+    return email;
+  } catch (error) {
+    console.error("[email] Could not look up the default Reply-To; using the fallback.", error);
+    return FALLBACK_REPLY_TO;
+  }
+}
+
+// Before launch, production email goes to these inboxes instead of the real people. Email meant
+// for school addresses goes to the school test account, so the district's filter keeps seeing
+// mail from this domain and its track record with the school grows before launch.
 // Set EMAIL_LIVE=true at launch to send to the real people.
 const SCHOOL_DOMAINS = ["hsestudents.org", "hse.k12.in.us"];
 const PRELAUNCH_INBOXES = {
-  school: ["sajjanithik@gmail.com"], // later: "sajjanit000@hsestudents.org"
+  school: ["sajjanit000@hsestudents.org"],
   outside: ["sajjanithik@gmail.com"],
 };
 
@@ -93,23 +114,19 @@ const withTestNote = (html: string, to: string) => {
 };
 
 // The Resend body for one email.
-const toResend = (email: OutgoingEmail) => {
+const toResend = (email: OutgoingEmail, fallbackReplyTo: string) => {
   const from =
     email.sender === "updates"
       ? process.env.EMAIL_FROM_UPDATES || UPDATES_FROM
       : process.env.EMAIL_FROM || DEFAULT_FROM;
-  const replyTo = email.replyTo?.length
-    ? email.replyTo
-    : process.env.EMAIL_REPLY_TO
-      ? [process.env.EMAIL_REPLY_TO]
-      : [];
+  const replyTo = email.replyTo?.length ? email.replyTo : [fallbackReplyTo];
   return {
     from,
     to: deliveryAddresses(email.to),
     subject: email.subject,
     html: isLive() ? email.html : withTestNote(email.html, email.to),
     text: isLive() ? email.text : `${testNote(email.to)}\n\n${email.text}`,
-    ...(replyTo.length > 0 ? { reply_to: replyTo.slice(0, MAX_REPLY_TO) } : {}),
+    reply_to: replyTo.slice(0, MAX_REPLY_TO),
   };
 };
 
@@ -154,7 +171,7 @@ export async function sendEmail(
   const disabled = emailDisabledReason();
   if (disabled) return { error: disabled };
 
-  const body = { ...toResend(email), ...(scheduledAt ? { scheduled_at: scheduledAt.toISOString() } : {}) };
+  const body = { ...toResend(email, await defaultReplyTo()), ...(scheduledAt ? { scheduled_at: scheduledAt.toISOString() } : {}) };
   const response = await callResend(RESEND_URL, {
     method: "POST",
     headers: { "Idempotency-Key": idempotencyKey ? hash(idempotencyKey) : hash(body) },
@@ -185,7 +202,8 @@ export async function sendEmailBatch(emails: OutgoingEmail[]): Promise<SendResul
   const disabled = emailDisabledReason();
   if (disabled) return { sent: 0, error: disabled };
 
-  const body = emails.map(toResend);
+  const fallbackReplyTo = await defaultReplyTo();
+  const body = emails.map((email) => toResend(email, fallbackReplyTo));
   const response = await callResend(RESEND_BATCH_URL, {
     method: "POST",
     headers: { "Idempotency-Key": hash(body) },

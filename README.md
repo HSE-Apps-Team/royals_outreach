@@ -37,7 +37,7 @@ npm run dev             # http://localhost:3000
 | `RESEND_API_KEY` | For email | Without it, emails are skipped and the reason is logged |
 | `EMAIL_REDIRECT_TO` | Dev email | Outside production, every email goes here instead |
 | `EMAIL_LIVE` | Production | `true` sends to real recipients; otherwise mail is redirected |
-| `EMAIL_FROM`, `EMAIL_FROM_UPDATES`, `EMAIL_REPLY_TO` | Optional | Sender and reply-to addresses |
+| `EMAIL_FROM`, `EMAIL_FROM_UPDATES` | Optional | Sender addresses. The Reply-To comes from hse-ssot's app admins (see `src/lib/email.ts`) |
 | `APP_URL` | Optional | Base URL used in email links (falls back to the Vercel URL) |
 | `CLUB_EMAIL_DELAY_MINUTES` | Optional | Delay before a club is emailed about a new request |
 | `SITE_PASSWORD` | Optional | Pre-launch password gate on every page; leave unset locally |

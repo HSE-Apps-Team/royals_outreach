@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, desc, eq, ilike, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import { ssotDb } from "@/db/ssot";
-import { rosterUploads, schoolAdminData, studentChanges, studentData } from "@/db/ssotSchema";
+import { otherAppAdmin, rosterUploads, schoolAdminData, studentChanges, studentData } from "@/db/ssotSchema";
 import { STUDENT_EMAIL_DOMAIN, isStudentEmail } from "@/lib/studentEmail";
 import { toTitleCase } from "@/lib/toTitleCase";
 
@@ -407,6 +407,19 @@ export const findSchoolAdminByEmail = async (email: string): Promise<SchoolAdmin
     .where(eq(schoolAdminData.email, wanted))
     .limit(1);
   return admin ?? null;
+};
+
+// The first app admin (other_app_admin, lowest id) with an HSE staff address, lowercase, or
+// null when none has one. Emails use it as their default Reply-To (src/lib/email.ts).
+export const findStaffAppAdminEmail = async (): Promise<string | null> => {
+  const email = sql<string>`lower(trim(${otherAppAdmin.email}))`;
+  const [admin] = await ssotDb
+    .select({ email })
+    .from(otherAppAdmin)
+    .where(sql`${email} like '%@hse.k12.in.us'`)
+    .orderBy(asc(otherAppAdmin.id))
+    .limit(1);
+  return admin?.email ?? null;
 };
 
 //--------------------------------------------------------------------------------------//
