@@ -1,4 +1,4 @@
-import { CURRENT_STUDENT_ID } from "@/lib/currentStudent";
+import { getCurrentUser } from "@/lib/auth/currentUser";
 import { fullName } from "@/lib/personName";
 import { getPortfolio } from "@/lib/portfolio";
 import { codeFromParam, normalizePortfolioCode } from "@/lib/portfolioCode";
@@ -9,7 +9,8 @@ import { renderPortfolioPdf } from "@/lib/portfolioPdf/PortfolioDocument";
 export async function GET(_request: Request, ctx: RouteContext<"/student/export/[code]">) {
   const { code: raw } = await ctx.params;
   const code = normalizePortfolioCode(codeFromParam(raw));
-  const portfolio = code ? await getPortfolio(code, CURRENT_STUDENT_ID) : null;
+  const user = await getCurrentUser();
+  const portfolio = code && user?.kind === "student" ? await getPortfolio(code, user.studentId) : null;
   if (!portfolio) return new Response("Not Found", { status: 404 });
 
   const pdf = await renderPortfolioPdf(portfolio);

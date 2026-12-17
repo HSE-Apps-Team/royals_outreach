@@ -7,7 +7,7 @@ import { categoryData, clubData, registrations, signUps } from "@/db/schema";
 import { and, asc, eq, gte } from "drizzle-orm";
 import { refresh } from "next/cache";
 import type { Opportunity } from "@/app/components/opportunityCard";
-import { CURRENT_STUDENT_ID } from "@/lib/currentStudent";
+import { getMyStudentId } from "@/lib/auth/currentUser";
 import { formatDate, monthName } from "@/lib/formatDate";
 import { formatTimeRange } from "@/lib/formatTime";
 import { schoolToday } from "@/lib/schoolDate";
@@ -47,7 +47,7 @@ export const getMyUpcomingSignUps = async (): Promise<MySignUp[]> => {
     .innerJoin(clubData, eq(clubData.clubId, categoryData.clubId))
     .where(
       and(
-        eq(registrations.studentId, CURRENT_STUDENT_ID),
+        eq(registrations.studentId, await getMyStudentId()),
         gte(signUps.date, schoolToday()),
         eq(clubData.isDeleted, false),
       ),
@@ -77,11 +77,12 @@ export const getMyUpcomingSignUps = async (): Promise<MySignUp[]> => {
 
 // Gives up the student's spot. Past events stay, so the record of who came is kept.
 export const cancelMySignUp = async (registrationId: number): Promise<SignUpResult> => {
+  const studentId = await getMyStudentId();
   const [registration] = await db
     .select({ date: signUps.date })
     .from(registrations)
     .innerJoin(signUps, eq(signUps.signUpId, registrations.signUpId))
-    .where(and(eq(registrations.num, registrationId), eq(registrations.studentId, CURRENT_STUDENT_ID)));
+    .where(and(eq(registrations.num, registrationId), eq(registrations.studentId, studentId)));
 
   if (!registration) return { success: false, error: "This sign up was already cancelled." };
   if (!registration.date || registration.date < schoolToday()) {
@@ -90,7 +91,7 @@ export const cancelMySignUp = async (registrationId: number): Promise<SignUpResu
 
   await db
     .delete(registrations)
-    .where(and(eq(registrations.num, registrationId), eq(registrations.studentId, CURRENT_STUDENT_ID)));
+    .where(and(eq(registrations.num, registrationId), eq(registrations.studentId, studentId)));
 
   refresh();
   return { success: true };

@@ -10,6 +10,7 @@ import "bootstrap-icons/font/bootstrap-icons.css";
 import royalsOutreachLogo from "../assets/logo.png";
 import "../css/shell.css";
 import { fullName, initials, type PersonName } from "@/lib/personName";
+import LogoutButton from "./logoutButton";
 
 export type SideNavItem = {
   value?: string;
@@ -294,6 +295,9 @@ export default function SideNav({
                   {userContent}
                 </div>
               ))}
+
+            {/* Signed in: Log Out under the user block */}
+            {user && <LogoutButton />}
           </div>
         )}
       </nav>

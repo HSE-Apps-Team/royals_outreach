@@ -889,3 +889,15 @@
   background: var(--white);
   color: var(--primaryBlue);
 }
+
+/* Log Out, under the user block (same look as the club panel's back button) */
+.side-nav-logout-form {
+  margin: 0;
+}
+
+.side-nav-logout {
+  width: 100%;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}

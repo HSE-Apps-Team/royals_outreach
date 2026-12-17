@@ -3,12 +3,13 @@
 // Server actions for the signed-in staff sponsor: who they are and the clubs assigned to them.
 
 import { db } from "@/db";
-import { additionalHours, clubData, clubStaffAssignment, loggedHours, staffUserData } from "@/db/schema";
+import { additionalHours, clubData, clubStaffAssignment, loggedHours } from "@/db/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { CURRENT_STAFF_ID } from "@/lib/currentStaff";
+import { getCurrentUser } from "@/lib/auth/currentUser";
 
 export type CurrentStaff = {
-  staffId: number;
+  /** Their staff_user_data row, or null when they have none yet (not assigned to any club). */
+  staffId: number | null;
   fName: string;
   lName: string;
 };
@@ -25,20 +26,24 @@ export type StaffClub = {
 //                                         Read                                         //
 //--------------------------------------------------------------------------------------//
 
+// The signed-in staff member, or null when the signed-in person is not HSE staff.
 export const getCurrentStaff = async (): Promise<CurrentStaff | null> => {
-  const [staff] = await db.select().from(staffUserData).where(eq(staffUserData.staffId, CURRENT_STAFF_ID));
-  if (!staff) return null;
+  const user = await getCurrentUser();
+  if (user?.kind !== "staff") return null;
 
-  return { staffId: staff.staffId, fName: staff.fName ?? "", lName: staff.lName ?? "" };
+  return { staffId: user.staffId, fName: user.fName, lName: user.lName };
 };
 
 // The clubs this staff member is assigned to, with each club's approved hours.
 export const getMyStaffClubs = async (): Promise<StaffClub[]> => {
+  const staffId = (await getCurrentStaff())?.staffId;
+  if (staffId == null) return [];
+
   const clubs = await db
     .select({ clubId: clubData.clubId, clubName: clubData.clubName })
     .from(clubStaffAssignment)
     .innerJoin(clubData, eq(clubData.clubId, clubStaffAssignment.clubId))
-    .where(and(eq(clubStaffAssignment.staffId, CURRENT_STAFF_ID), eq(clubData.isDeleted, false)))
+    .where(and(eq(clubStaffAssignment.staffId, staffId), eq(clubData.isDeleted, false)))
     .orderBy(clubData.clubName);
   if (clubs.length === 0) return [];
 

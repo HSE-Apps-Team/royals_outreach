@@ -22,7 +22,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
 }
 
 async function AdminNavLoader() {
-  // TODO: reading the session makes this request-time once auth is added
+  // Reads the signed-in user, so this renders at request time
   await connection();
   const admin = await getCurrentAdmin();
 

@@ -9,7 +9,7 @@ import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { after } from "next/server";
 import type { HourRequest, HourRequestStatus } from "@/app/components/requestRow";
-import { CURRENT_STUDENT_ID } from "@/lib/currentStudent";
+import { getMyStudentId } from "@/lib/auth/currentUser";
 import { formatDate } from "@/lib/formatDate";
 import { getClubsFor, getGoalProgressFor, type ClubGoalProgress } from "@/lib/goalProgress";
 import { schoolToday } from "@/lib/schoolDate";
@@ -76,7 +76,7 @@ const statusFor = (category: LogHoursCategory): HourRequestStatus => {
 //--------------------------------------------------------------------------------------//
 
 export const getLogHoursClubs = async (): Promise<LogHoursClub[]> => {
-  const clubs = await getClubsFor(CURRENT_STUDENT_ID);
+  const clubs = await getClubsFor(await getMyStudentId());
 
   return clubs.map((club) => ({
     clubId: club.clubId,
@@ -92,7 +92,7 @@ export const getLogHoursClubs = async (): Promise<LogHoursClub[]> => {
 
 // Approved and pending hours in each of the student's clubs, against the goals of the
 // categories open to them. Hours in a category outside the student's groups do not count.
-export const getGoalProgress = async (): Promise<ClubGoalProgress[]> => getGoalProgressFor(CURRENT_STUDENT_ID);
+export const getGoalProgress = async (): Promise<ClubGoalProgress[]> => getGoalProgressFor(await getMyStudentId());
 
 // Goal Progress for any student, for staff and admin Look Up Students.
 // TODO: check the session is staff or admin once auth is added
@@ -100,7 +100,7 @@ export const getStudentGoalProgress = async (studentId: number): Promise<ClubGoa
   getGoalProgressFor(studentId, { includeInactive: true });
 
 // The student's requests, newest first.
-export const getMyRequests = async (): Promise<MyRequest[]> => getRequestsFor(CURRENT_STUDENT_ID);
+export const getMyRequests = async (): Promise<MyRequest[]> => getRequestsFor(await getMyStudentId());
 
 // Every request a student logged, in any club, for staff and admin Look Up Students.
 // TODO: check the session is staff or admin once auth is added
@@ -144,12 +144,13 @@ const getRequestsFor = async (studentId: number): Promise<MyRequest[]> => {
 
 // The My Requests badge in the side nav.
 export const getMyPendingRequestCount = async (): Promise<number> => {
+  const studentId = await getMyStudentId();
   const [row] = await db
     .select({ pending: count() })
     .from(loggedHours)
     .where(
       and(
-        eq(loggedHours.studentId, CURRENT_STUDENT_ID),
+        eq(loggedHours.studentId, studentId),
         inArray(loggedHours.status, ["Pending Email Verification", "Pending Club Verification"]),
       ),
     );
@@ -165,7 +166,8 @@ export const logHours = async (
   input: LogHoursInput,
 ): Promise<{ success: true; status: HourRequestStatus } | { success: false; error: string }> => {
   // hse-ssot replaced the foreign key to the student table, so only a current student can log hours
-  const [clubs, school] = await Promise.all([getLogHoursClubs(), checkCurrentStudents([CURRENT_STUDENT_ID])]);
+  const studentId = await getMyStudentId();
+  const [clubs, school] = await Promise.all([getLogHoursClubs(), checkCurrentStudents([studentId])]);
   if (school.active.length === 0) {
     return { success: false, error: "Only current students can log hours. Ask your school if you think this is a mistake." };
   }
@@ -188,7 +190,7 @@ export const logHours = async (
   // Write
   const status = statusFor(category);
   const [logged] = await db.insert(loggedHours).values({
-    studentId: CURRENT_STUDENT_ID,
+    studentId,
     clubId: club.clubId,
     categoryId: category.categoryId,
     opportunityName: fields.opportunityName,
@@ -215,7 +217,7 @@ export const logHours = async (
 export const updateMyRequest = async (requestId: number, input: LoggedHoursFields): Promise<MyRequestResult> => {
   const isChangeable = and(
     eq(loggedHours.num, requestId),
-    eq(loggedHours.studentId, CURRENT_STUDENT_ID),
+    eq(loggedHours.studentId, await getMyStudentId()),
     IS_UNVERIFIED,
   );
 
@@ -261,7 +263,7 @@ export const updateMyRequest = async (requestId: number, input: LoggedHoursField
 export const deleteMyRequest = async (requestId: number): Promise<MyRequestResult> => {
   const deleted = await db
     .delete(loggedHours)
-    .where(and(eq(loggedHours.num, requestId), eq(loggedHours.studentId, CURRENT_STUDENT_ID), IS_UNVERIFIED))
+    .where(and(eq(loggedHours.num, requestId), eq(loggedHours.studentId, await getMyStudentId()), IS_UNVERIFIED))
     .returning({ num: loggedHours.num });
 
   refresh();

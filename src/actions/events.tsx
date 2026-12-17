@@ -15,7 +15,7 @@ import {
 import { and, asc, count, countDistinct, eq, inArray, notInArray, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { refresh } from "next/cache";
-import { CURRENT_STUDENT_ID } from "@/lib/currentStudent";
+import { getMyStudentId } from "@/lib/auth/currentUser";
 import { schoolToday } from "@/lib/schoolDate";
 import { normalizeId, scannedStudentId } from "@/lib/scannerIds";
 import { checkCurrentStudents, getActiveStudentIds, getStudentsByIds, searchStudentsAmong } from "@/lib/ssot";
@@ -579,9 +579,10 @@ export const lookupCheckIn = async (
 // plus any event they were marked at (walk ins). The page splits them into Upcoming and Past.
 // With includeRollCall, their Royal Roll Call events come too, merged by date.
 export const getMyEvents = async ({ includeRollCall = false } = {}): Promise<MyEvent[]> => {
+  const studentId = await getMyStudentId();
   const [own, rollCall] = await Promise.all([
-    getEventsFor(CURRENT_STUDENT_ID),
-    includeRollCall ? getRollCallEventsFor(CURRENT_STUDENT_ID) : Promise.resolve([]),
+    getEventsFor(studentId),
+    includeRollCall ? getRollCallEventsFor(studentId) : Promise.resolve([]),
   ]);
   return mergeByDate(own, rollCall);
 };
@@ -678,6 +679,7 @@ const getEventsFor = async (studentId: number, from: AppDb = db, source: EventSo
 
 // The My Events badge in the student side nav: events assigned to their groups today.
 export const getMyEventsTodayCount = async (): Promise<number> => {
+  const studentId = await getMyStudentId();
   const [row] = await db
     .select({ today: countDistinct(clubEvents.eventId) })
     .from(clubEvents)
@@ -693,7 +695,7 @@ export const getMyEventsTodayCount = async (): Promise<number> => {
     )
     .where(
       and(
-        eq(studentClubGroupAssignment.studentId, CURRENT_STUDENT_ID),
+        eq(studentClubGroupAssignment.studentId, studentId),
         eq(clubEvents.date, schoolToday()),
         eq(clubData.isDeleted, false),
         IS_ACTIVE_MEMBER,

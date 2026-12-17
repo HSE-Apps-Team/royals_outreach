@@ -22,8 +22,7 @@ import { refresh } from "next/cache";
 import { after } from "next/server";
 import { emailAddedToClub } from "@/lib/studentEmails";
 import { CURRENT_CLUB_ROLE, type ClubRole } from "@/lib/canSee";
-import { CURRENT_ADMIN_EMAIL } from "@/lib/currentAdmin";
-import { CURRENT_STAFF_EMAIL } from "@/lib/currentStaff";
+import { getCurrentUser } from "@/lib/auth/currentUser";
 import { STUDENT_EMAIL_DOMAIN, isStudentEmail } from "@/lib/studentEmail";
 import {
   addStudentManually,
@@ -153,18 +152,18 @@ export type StudentListInfo = {
 //                                   Other Functions                                    //
 //--------------------------------------------------------------------------------------//
 
-// TODO: swap for the Microsoft session once sign-in is added. The only place the acting
-// person's club role and email are looked up for student list changes.
-const getCurrentActor = async (): Promise<{ role: ClubRole; email: string }> => {
-  const role: ClubRole = CURRENT_CLUB_ROLE;
-  return { role, email: role === "Admin" ? CURRENT_ADMIN_EMAIL : CURRENT_STAFF_EMAIL };
+// TODO: the club role comes from the RBAC once it is added. The only place the acting person's
+// club role and email are looked up for student list changes; the email is the signed-in user's.
+const getCurrentActor = async (): Promise<{ role: ClubRole; email: string } | null> => {
+  const user = await getCurrentUser();
+  return user ? { role: CURRENT_CLUB_ROLE, email: user.email } : null;
 };
 
 // Staff sponsors and admins may add students to the student list and reactivate them.
 // Returns the email to record as changed_by, or null for anyone else (club execs).
 const studentListEditor = async (): Promise<string | null> => {
-  const { role, email } = await getCurrentActor();
-  return role === "Staff" || role === "Admin" ? email : null;
+  const actor = await getCurrentActor();
+  return actor && (actor.role === "Staff" || actor.role === "Admin") ? actor.email : null;
 };
 
 const NOT_ALLOWED = "Only a staff sponsor or admin can change the student list. Ask a staff sponsor to add this student.";

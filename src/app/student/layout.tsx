@@ -24,7 +24,7 @@ export default function StudentLayout({ children }: LayoutProps<"/student">) {
 }
 
 async function StudentNavLoader() {
-  // TODO: reading the session makes this request-time once auth is added
+  // Reads the signed-in user, so this renders at request time
   await connection();
   const [student, pendingRequests, eventsToday] = await Promise.all([
     getCurrentStudent(),

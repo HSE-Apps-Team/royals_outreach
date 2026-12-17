@@ -3,8 +3,7 @@
 // Server actions for the signed-in school admin: who they are, for the admin pages' nav and
 // greeting.
 
-import { findSchoolAdminByEmail } from "@/lib/ssot";
-import { CURRENT_ADMIN_EMAIL } from "@/lib/currentAdmin";
+import { getCurrentUser } from "@/lib/auth/currentUser";
 
 export type CurrentAdmin = {
   adminId: string;
@@ -16,10 +15,10 @@ export type CurrentAdmin = {
 //                                         Read                                         //
 //--------------------------------------------------------------------------------------//
 
-// Outreach's admins are the school admins in hse-ssot (school_admin_data)
+// Outreach's admins are the school admins in hse-ssot (school_admin_data); null for anyone else
 export const getCurrentAdmin = async (): Promise<CurrentAdmin | null> => {
-  const admin = await findSchoolAdminByEmail(CURRENT_ADMIN_EMAIL);
-  if (!admin) return null;
+  const user = await getCurrentUser();
+  if (user?.kind !== "admin") return null;
 
-  return { adminId: admin.adminId, fName: admin.fName, lName: admin.lName };
+  return { adminId: user.adminId, fName: user.fName, lName: user.lName };
 };

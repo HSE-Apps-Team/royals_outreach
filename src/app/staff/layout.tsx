@@ -22,7 +22,7 @@ export default function StaffLayout({ children }: LayoutProps<"/staff">) {
 }
 
 async function StaffNavLoader() {
-  // TODO: reading the session makes this request-time once auth is added
+  // Reads the signed-in user, so this renders at request time
   await connection();
   const staff = await getCurrentStaff();
 

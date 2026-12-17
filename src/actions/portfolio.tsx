@@ -3,7 +3,7 @@
 // Server actions for the Export Portfolio page: which clubs a student can include, and issuing a
 // new Service Portfolio snapshot.
 
-import { CURRENT_STUDENT_ID } from "@/lib/currentStudent";
+import { getMyStudentId } from "@/lib/auth/currentUser";
 import { buildPortfolioSnapshot, savePortfolio, type PortfolioMode } from "@/lib/portfolio";
 import { getStudent } from "@/lib/ssot";
 
@@ -28,7 +28,7 @@ const CLUB_ICON = "people";
 // The student's clubs with approved hours (deleted clubs and inactive memberships too, since
 // those hours still print). Read from the same snapshot as the PDF so the totals always agree.
 export const getExportOptions = async (): Promise<ExportOptionsData> => {
-  const snapshot = await buildPortfolioSnapshot(CURRENT_STUDENT_ID, "all");
+  const snapshot = await buildPortfolioSnapshot(await getMyStudentId(), "all");
   const clubs = snapshot.clubs
     .map((c) => ({ clubId: c.clubId, name: c.name, icon: CLUB_ICON, hours: c.hours }))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -47,7 +47,8 @@ export const createPortfolio = async ({
 }): Promise<CreatePortfolioResult> => {
   if (mode !== "Full" && mode !== "Custom") return { success: false, error: "Choose Full or Custom Portfolio." };
 
-  const student = await getStudent(CURRENT_STUDENT_ID);
+  const studentId = await getMyStudentId();
+  const student = await getStudent(studentId);
   if (!student) return { success: false, error: "You are not on the student list, so a portfolio cannot be created." };
   if (!student.active) {
     return { success: false, error: "Only current students can create a new portfolio. Portfolios you already issued still verify." };
@@ -58,17 +59,17 @@ export const createPortfolio = async ({
     picked = [...new Set(clubIds)].filter((id) => Number.isInteger(id));
     if (picked.length === 0) return { success: false, error: "Select at least one club." };
 
-    const mine = new Set((await buildPortfolioSnapshot(CURRENT_STUDENT_ID, "all")).clubIds);
+    const mine = new Set((await buildPortfolioSnapshot(studentId, "all")).clubIds);
     if (picked.some((id) => !mine.has(id))) {
       return { success: false, error: "You can only include clubs where you have approved hours." };
     }
   }
 
-  const snapshot = await buildPortfolioSnapshot(CURRENT_STUDENT_ID, mode === "Full" ? "all" : picked);
+  const snapshot = await buildPortfolioSnapshot(studentId, mode === "Full" ? "all" : picked);
   if (snapshot.totals.hours <= 0) {
     return { success: false, error: "Your portfolio needs at least one approved hour." };
   }
 
-  const code = await savePortfolio(CURRENT_STUDENT_ID, mode, picked, snapshot);
+  const code = await savePortfolio(studentId, mode, picked, snapshot);
   return { success: true, code };
 };

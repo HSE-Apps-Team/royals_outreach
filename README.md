@@ -42,6 +42,9 @@ npm run dev             # http://localhost:3000
 | `APP_URL` | Optional | Base URL used in email links (falls back to the Vercel URL) |
 | `CLUB_EMAIL_DELAY_MINUTES` | Optional | Delay before a club is emailed about a new request |
 | `SITE_PASSWORD` | Optional | Pre-launch password gate on every page; leave unset locally |
+| `AUTH_SECRET` | Yes (unless `DEV_MODE`) | Signs the Auth.js session cookie (`npx auth secret` makes one) |
+| `AUTH_MICROSOFT_ENTRA_ID_ID`, `AUTH_MICROSOFT_ENTRA_ID_SECRET`, `AUTH_MICROSOFT_ENTRA_TENANT_ID` | Yes (unless `DEV_MODE`) | Microsoft sign-in (HSE's Entra app). The app registration needs `<site>/api/auth/callback/microsoft-entra-id` as a redirect URI |
+| `DEV_MODE` | Optional | `true` turns sign-in off: `/student`, `/staff` and `/admin` act as fixed dev accounts (`src/lib/auth/devAccounts.ts`). On production it only works while `SITE_PASSWORD` is set |
 
 ---
 
@@ -85,7 +88,8 @@ src/
     schema.ts            Drizzle schema for the app's own tables
     ssotSchema.ts        Read-only view of the shared HSE-SSOT tables
     index.ts, ssot.ts    Database clients
-  proxy.ts             Pre-launch password gate (see src/lib/siteGate.ts)
+  auth.ts              Microsoft sign-in (Auth.js); who the signed-in user is: src/lib/auth/currentUser.ts
+  proxy.ts             Pre-launch password gate (see src/lib/siteGate.ts), then the sign-in check (or dev mode)
 docs/
   COMPONENTS.md        Every shared component: props, variants, CSS
   STYLE.md             Code and CSS conventions
@@ -102,5 +106,5 @@ mockups/               Read-only design specs the pages were built from
 
 ### Not yet built
 
-- **Sign-in and roles.** Until auth is added, student pages act as the dev student in `src/lib/currentStudent.ts`, and staff/admin checks are marked `TODO` in the actions.
+- **Roles (RBAC).** Microsoft sign-in and dev mode work, and pages act as the signed-in user (`src/lib/auth/currentUser.ts`). Who may open which area and club panel is not checked yet: the club panel's role is still `CURRENT_CLUB_ROLE` in `src/lib/canSee.ts`, and staff/admin checks are marked `TODO` in the actions.
 - **Pre-launch buttons.** "Send Email Now" and "Send Advisor Report Now" are test tools, marked `TODO` for removal before launch.
