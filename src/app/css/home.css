@@ -774,31 +774,23 @@
   );
 }
 
-/* Placeholder until the photo is added; keep position: relative for next/image fill */
+/* Holds the next/image fill photo; position: relative is required for fill */
 .home-made-photo {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: 360px;
+  min-height: 400px;
   background: var(--blueHover);
-  color: var(--primaryBlue);
-  font-weight: 800;
-  font-size: 13px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 @media (max-width: 768px) {
   .home-made-photo {
-    min-height: 240px;
+    min-height: 280px;
   }
 }
 
-.home-made-photo .bi {
-  font-size: 64px;
+/* Keep the face in view when the mobile band crops the portrait */
+.home-made-photo img {
+  object-fit: cover;
+  object-position: 50% 8%;
 }
 
 .home-made-body {

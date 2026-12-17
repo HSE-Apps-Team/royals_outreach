@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
     "/student/export/*": ["src/app/assets/fonts/**/*", "src/app/assets/logo.png"],
   },
   cacheComponents: true,
+  images: {
+    // 75 is the default; 90 is for photos (the homepage "Made by" photo)
+    qualities: [75, 90],
+  },
   partialPrefetching: true,
   experimental: {
     agentUpgrade: "security",

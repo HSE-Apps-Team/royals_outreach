@@ -11,6 +11,7 @@ import Badge from "./components/badge";
 import ProgressBar from "./components/progressBar";
 import ProgressRing from "./components/progressRing";
 import SchoolFooter from "./components/schoolFooter";
+import madeByPhoto from "./assets/madeBy.jpg";
 import royalsOutreachLogo from "./assets/logo.png";
 import "./css/home.css";
 import { getSchoolStats } from "@/actions/stats";
@@ -327,10 +328,15 @@ export default function HomePage() {
         >
           <div className="home-made">
             <div className="home-made-stripe" aria-hidden="true" />
-            {/* TODO: add photo (swap this placeholder for next/image with fill and object-fit: cover) */}
-            <div className="home-made-photo" aria-hidden="true">
-              <i className="bi bi-person-fill" />
-              Photo
+            <div className="home-made-photo">
+              <Image
+                src={madeByPhoto}
+                alt="Nithik Sajja volunteering at Midwest Food Bank, carrying a tray of bread"
+                fill
+                placeholder="blur"
+                quality={90}
+                sizes="(max-width: 768px) 100vw, 320px"
+              />
             </div>
             <div className="home-made-body">
               {/* <p className="home-label home-made-label">Made At HSE</p> */}
