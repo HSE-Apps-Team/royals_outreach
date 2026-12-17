@@ -4,7 +4,7 @@
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import AppHeader from "./components/appHeader";
 import Badge from "./components/badge";
@@ -16,6 +16,7 @@ import royalsOutreachLogo from "./assets/logo.png";
 import "./css/home.css";
 import { getSchoolStats } from "@/actions/stats";
 import { formatHours } from "@/lib/formatHours";
+import { CLUB_LEADERBOARD_TAG, getClubLeaderboard, isLeaderboardPublic } from "@/lib/clubLeaderboard";
 
 const NAV_LINKS = [
   { label: "Impact", href: "#impact" },
@@ -223,6 +224,10 @@ export default function HomePage() {
           </h2>
           <Suspense fallback={<StatBoxes values={STATS.map(() => "–")} />}>
             <SchoolStats />
+          </Suspense>
+          {/* Only when an admin turns on Public on the admin home */}
+          <Suspense fallback={null}>
+            <ClubLeaderboard />
           </Suspense>
         </section>
 
@@ -456,6 +461,42 @@ async function SchoolStats() {
     <StatBoxes
       values={[stats.totalHours, stats.students, stats.clubs, stats.thisMonth]}
     />
+  );
+}
+
+// Same for every visitor, so cached for an hour like the stats. The admin's Public switch expires
+// it (CLUB_LEADERBOARD_TAG), so turning it on or off shows right away. Null when it is off.
+async function getPublicClubLeaderboard() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CLUB_LEADERBOARD_TAG);
+  try {
+    if (!(await isLeaderboardPublic())) return null;
+    return await getClubLeaderboard();
+  } catch (error) {
+    // The homepage must never break over this optional block
+    console.error("Club leaderboard failed to load", error);
+    return null;
+  }
+}
+
+async function ClubLeaderboard() {
+  const clubs = await getPublicClubLeaderboard();
+  if (!clubs || clubs.length === 0) return null;
+
+  return (
+    <div className="home-leaderboard">
+      <h3 className="home-leaderboard-title">Club Leaderboard</h3>
+      <ol className="home-leaderboard-list">
+        {clubs.map((club) => (
+          <li key={club.id} className="home-leaderboard-row">
+            <span className="home-leaderboard-rank">{club.rank}</span>
+            <span className="home-leaderboard-name">{club.name}</span>
+            <span className="home-leaderboard-hours">{formatHours(club.hours)}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 

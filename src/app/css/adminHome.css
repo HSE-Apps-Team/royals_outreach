@@ -1,0 +1,182 @@
+/* ================= Admin home ================= */
+
+.admin-home {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+
+.admin-home-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (max-width: 1024px) {
+  .admin-home-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Chart beside the school goal, then the two leaderboards side by side */
+.admin-home-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.admin-home-row-even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+
+@media (max-width: 900px) {
+  .admin-home-row,
+  .admin-home-row-even {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+}
+
+/* ===== Leaderboards: borderless rows with 2px dividers ===== */
+
+.admin-home-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-home-list-row {
+  border-bottom: var(--border-cell) solid var(--secondarySilver);
+}
+
+.admin-home-rank-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: var(--space-4) var(--space-1);
+}
+
+.admin-home-list-link {
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--dur-slow) ease;
+}
+
+.admin-home-list-link:hover {
+  background: var(--blueHover);
+  color: inherit;
+}
+
+.admin-home-rank {
+  width: 24px;
+  flex: none;
+  color: var(--primaryRed);
+  font-weight: var(--fw-bold);
+}
+
+.admin-home-list-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: var(--fw-semibold);
+}
+
+.admin-home-list-value {
+  flex: none;
+  color: var(--primaryBlue);
+  font-weight: var(--fw-bold);
+}
+
+/* ===== School Goal ===== */
+
+.admin-goal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-top: var(--space-2);
+}
+
+.admin-goal-line {
+  margin: 0 0 var(--space-1);
+  font-size: 14px;
+  font-weight: var(--fw-semibold);
+  text-align: center;
+}
+
+/* ===== Hours By Month: bars from a silver baseline, 4px rounded tops ===== */
+
+.admin-chart-plot {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  height: 280px;
+  padding: 0 var(--space-1);
+}
+
+@media (max-width: 600px) {
+  .admin-chart-plot {
+    gap: 6px;
+    height: 220px;
+  }
+}
+
+.admin-chart-col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.admin-chart-bar-area {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  border-bottom: var(--border-cell) solid var(--secondarySilver);
+}
+
+.admin-chart-bar {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  background: var(--chartBarLight);
+  transition: background-color var(--dur-slow) ease;
+}
+
+.admin-chart-col-current .admin-chart-bar,
+.admin-chart-col:hover .admin-chart-bar {
+  background: var(--primaryBlue);
+}
+
+.admin-chart-value {
+  font-size: 13px;
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+}
+
+/* Narrow bars only label this month; the rest keep their tooltip */
+@media (max-width: 600px) {
+  .admin-chart-col:not(.admin-chart-col-current) .admin-chart-value {
+    display: none;
+  }
+}
+
+.admin-chart-label {
+  padding-top: var(--space-2);
+  font-size: 13px;
+  font-weight: var(--fw-semibold);
+  color: var(--primaryBlue);
+}
+
+.admin-chart-empty {
+  margin: var(--space-2) 0 0;
+  font-size: 13px;
+  font-weight: var(--fw-semibold);
+  color: var(--secondaryGray);
+}

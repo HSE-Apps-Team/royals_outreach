@@ -277,6 +277,23 @@ export const clubEventAttendance = pgTable("club_event_attendance", {
 }));
 
 // ============================================================
+//  SCHOOL SETTINGS
+// ============================================================
+
+// ---------------- school_settings ----------------
+// School-wide settings the admin home edits, as a single row (id 1). The row is created the
+// first time an admin saves a setting; until then the defaults below apply.
+export const schoolSettings = pgTable("school_settings", {
+  id:                integer("id").primaryKey().default(1),
+  // This school year's goal in hours; null until an admin sets one.
+  schoolGoal:        integer("school_goal"),
+  // Whether the Club Leaderboard may be shown outside the admin pages.
+  leaderboardPublic: boolean("leaderboard_public").notNull().default(true),
+}, (t) => ({
+  singleRow: check("school_settings_single_row", sql`${t.id} = 1`),
+}));
+
+// ============================================================
 //  SERVICE PORTFOLIOS
 // ============================================================
 
