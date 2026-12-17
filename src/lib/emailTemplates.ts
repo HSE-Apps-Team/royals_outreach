@@ -139,7 +139,7 @@ export function coordinatorDigestEmail({
             escape(r.student),
             [
               escape(r.opportunity),
-              `<span style="color:${GRAY};font-weight:600;font-size:13px">${escape(r.date)}</span>`,
+              `<span style="color:${GRAY};font-weight:600;font-size:13px">Day of service: ${escape(r.date)}</span>`,
               ...(r.message
                 ? [`<div style="margin-top:6px;padding:8px 10px;border-radius:6px;background:${TINT};font-size:13px"><strong>Note from student:</strong> ${escape(r.message)}</div>`]
                 : []),
@@ -168,7 +168,7 @@ export function coordinatorDigestEmail({
     "",
     `Hamilton Southeastern students listed you as the coordinator for volunteer work${forOrg}. Please confirm whether these hours are right:`,
     "",
-    ...requests.map((r) => `- ${r.student}: ${r.opportunity}, ${r.date}, ${formatHours(r.hours)}${r.message ? `\n  Note from student: ${r.message}` : ""}`),
+    ...requests.map((r) => `- ${r.student}: ${r.opportunity}, day of service ${r.date}, ${formatHours(r.hours)}${r.message ? `\n  Note from student: ${r.message}` : ""}`),
     "",
     `Review them here (no account needed): ${link}`,
     "",

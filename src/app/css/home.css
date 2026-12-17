@@ -293,6 +293,130 @@
 
 /* ===== Our Impact This Year ===== */
 
+.home-impact-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-6);
+}
+
+/* Slanted "LIVE" tag, like a sports broadcast score bug */
+.home-live {
+  display: inline-flex;
+  align-items: stretch;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 8px 20px -8px rgba(209, 15, 47, 0.55);
+  font-weight: 800;
+  text-transform: uppercase;
+  transform: skewX(-12deg);
+}
+
+.home-live-on {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px 10px 20px;
+  background: var(--primaryRed);
+  color: var(--white);
+  font-size: 18px;
+  font-style: italic;
+  letter-spacing: 0.12em;
+  overflow: hidden;
+}
+
+/* Light sweep across the red block every few seconds */
+.home-live-on::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -60%;
+  width: 40%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    rgba(255, 255, 255, 0.35),
+    transparent
+  );
+  animation: home-live-shine 3.2s ease-in-out infinite;
+}
+
+
+.home-live-dot {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--white);
+  /* Keep the dot round inside the slanted tag */
+  transform: skewX(12deg);
+  animation: home-live-blink 1.6s ease-in-out infinite;
+}
+
+/* Two rings rippling out from the dot */
+.home-live-dot::before,
+.home-live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--white);
+  border-radius: 50%;
+  animation: home-live-ripple 1.6s ease-out infinite;
+}
+
+.home-live-dot::after {
+  animation-delay: 0.8s;
+}
+
+@keyframes home-live-ripple {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+
+@keyframes home-live-blink {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes home-live-shine {
+  0%,
+  55% {
+    left: -60%;
+  }
+  100% {
+    left: 130%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-live-dot,
+  .home-live-dot::before,
+  .home-live-dot::after,
+  .home-live-on::after {
+    animation: none;
+  }
+  .home-live-dot::before,
+  .home-live-dot::after,
+  .home-live-on::after {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .home-live-on {
+    font-size: 15px;
+  }
+}
+
 .home-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

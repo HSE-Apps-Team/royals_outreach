@@ -218,10 +218,21 @@ export default function HomePage() {
           className="home-section"
           aria-labelledby="impact-title"
         >
-          <p className="home-label">Season Stats</p>
-          <h2 id="impact-title" className="home-h2">
-            Our impact this year
-          </h2>
+          <div className="home-impact-head">
+            <div>
+              <p className="home-label">Season Stats</p>
+              <h2 id="impact-title" className="home-h2">
+                Our impact this year
+              </h2>
+            </div>
+            {/* Broadcast style "on air" tag */}
+            <div className="home-live">
+              <span className="home-live-on">
+                <span className="home-live-dot" aria-hidden="true" />
+                Live
+              </span>
+            </div>
+          </div>
           <Suspense fallback={<StatBoxes values={STATS.map(() => "–")} />}>
             <SchoolStats />
           </Suspense>
