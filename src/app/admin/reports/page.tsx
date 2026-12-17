@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import ReportsUI from "./ui";
 import { getReportFilters } from "@/actions/reports";
+import { requireUser } from "@/lib/auth/guards";
 
 export default function AdminReportsPage() {
   return (
@@ -14,8 +15,9 @@ export default function AdminReportsPage() {
 }
 
 async function AdminReportsLoader() {
-  // TODO: reading the session makes this request-time once auth is added
+  // Reads the signed-in user, so this renders at request time
   await connection();
+  await requireUser("admin");
   const filters = await getReportFilters();
 
   return <ReportsUI filters={filters} rollCallLinked={!!process.env.ROLL_CALL_DATABASE_URL} />;

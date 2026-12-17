@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import HoursProgressUI from "./ui";
 import { getClubProgress } from "@/actions/clubProgress";
+import { requireClubPermit } from "@/lib/auth/guards";
 
 export default function HoursProgressPage({ params }: PageProps<"/club/[clubId]/progress">) {
   return (
@@ -18,9 +19,10 @@ async function HoursProgressLoader({ params }: { params: Promise<{ clubId: strin
   await connection();
   const clubId = Number((await params).clubId);
   if (!Number.isInteger(clubId)) notFound();
+  const { access } = await requireClubPermit(clubId, "progress");
 
   const progress = await getClubProgress(clubId);
   if (!progress) notFound();
 
-  return <HoursProgressUI clubId={clubId} progress={progress} />;
+  return <HoursProgressUI clubId={clubId} progress={progress} isStaff={access !== "Student"} />;
 }

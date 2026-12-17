@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import MyRequestsUI from "./ui";
 import { getMyRequests } from "@/actions/hours";
 import { schoolToday } from "@/lib/schoolDate";
+import { requireUser } from "@/lib/auth/guards";
 
 export default function MyRequestsPage() {
   return (
@@ -15,8 +16,9 @@ export default function MyRequestsPage() {
 }
 
 async function MyRequestsLoader() {
-  // TODO: reading the session makes this request-time once auth is added
+  // Reads the signed-in user, so this renders at request time
   await connection();
+  await requireUser("student");
   const requests = await getMyRequests();
 
   return <MyRequestsUI requests={requests} today={schoolToday()} />;

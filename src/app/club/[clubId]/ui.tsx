@@ -10,7 +10,8 @@ import EmptyState from "@/app/components/emptyState";
 import EventDateBlock from "@/app/components/eventDateBlock";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "@/app/css/club.css";
-import { canSee, type ClubRole, type ClubSection } from "@/lib/canSee";
+import { canSee, hasPermission, type ClubRole, type ClubSection } from "@/lib/canSee";
+import type { PermissionKey } from "@/lib/clubPermissions";
 import { eventDateParts, eventTimeLine } from "@/lib/eventFormat";
 import { formatHours } from "@/lib/formatHours";
 import { plural } from "@/lib/plural";
@@ -22,13 +23,16 @@ type ClubOverviewUIProps = {
   clubId: number;
   overview: ClubOverview;
   role: ClubRole;
+  /** A club exec's role permissions (which cards and quick actions they see). */
+  permissions: PermissionKey[];
 };
 
 // Quick Actions in mockup order.
 // TODO: Opportunities and Export are not built yet, so those two buttons 404 for now
-const QUICK_ACTIONS: { label: string; icon: string; section: ClubSection }[] = [
+// `permission`: a club exec also needs this one (seeing the section isn't enough)
+const QUICK_ACTIONS: { label: string; icon: string; section: ClubSection; permission?: PermissionKey }[] = [
   { label: "Review Requests", icon: "inbox", section: "requests" },
-  { label: "Create Opportunity", icon: "plus-circle", section: "opportunities" },
+  { label: "Create Opportunity", icon: "plus-circle", section: "opportunities", permission: "manage_opportunities" },
   { label: "Add Category", icon: "tags", section: "categories" },
   { label: "Export Data", icon: "download", section: "export" },
 ];
@@ -48,11 +52,13 @@ const firstTimeLine = (e: ClubEventSummary) => {
 // "12 of 40 checked in"
 const checkedInLine = (e: ClubEventSummary) => `${e.counts.Present + e.counts.Late} of ${e.total} checked in`;
 
-export default function ClubOverviewUI({ clubId, overview, role }: ClubOverviewUIProps) {
+export default function ClubOverviewUI({ clubId, overview, role, permissions }: ClubOverviewUIProps) {
   const { clubName, requests, totalHours, members, categories, upcomingCount, eventsToday, upcomingEvents, upcoming } =
     overview;
   const href = (section: ClubSection) => `/club/${clubId}/${section}`;
-  const quickActions = QUICK_ACTIONS.filter((a) => canSee(a.section, role));
+  const quickActions = QUICK_ACTIONS.filter(
+    (a) => canSee(a.section, role, permissions) && (!a.permission || hasPermission(role, permissions, a.permission)),
+  );
 
   const requestLine = [
     requests.oldest && `Oldest from ${requests.oldest}`,
@@ -67,7 +73,7 @@ export default function ClubOverviewUI({ clubId, overview, role }: ClubOverviewU
       <BannerHeader eyebrow="Club Executive Panel" title={clubName} />
 
       {/* Events today */}
-      {canSee("events", role) &&
+      {canSee("events", role, permissions) &&
         eventsToday.map((e) => (
           <div key={e.eventId} className="club-overview-today">
             <EventDateBlock date={e.date} today />
@@ -86,7 +92,7 @@ export default function ClubOverviewUI({ clubId, overview, role }: ClubOverviewU
         ))}
 
       {/* Requests waiting */}
-      {canSee("requests", role) && (
+      {canSee("requests", role, permissions) && (
         <div className="club-overview-requests">
           <span className="club-overview-requests-icon" aria-hidden="true">
             <i className={`bi bi-${requests.waiting > 0 ? "hourglass-split" : "check-lg"}`} />
@@ -125,7 +131,7 @@ export default function ClubOverviewUI({ clubId, overview, role }: ClubOverviewU
       )}
 
       {/* Hours by category */}
-      {canSee("progress", role) && (
+      {canSee("progress", role, permissions) && (
         <section>
           <SectionHead>Hours By Category</SectionHead>
           {categories.length === 0 ? (
@@ -141,7 +147,7 @@ export default function ClubOverviewUI({ clubId, overview, role }: ClubOverviewU
       )}
 
       {/* Upcoming events */}
-      {canSee("events", role) && (
+      {canSee("events", role, permissions) && (
         <section>
           <SectionHead
             action={
@@ -179,7 +185,7 @@ export default function ClubOverviewUI({ clubId, overview, role }: ClubOverviewU
       )}
 
       {/* Upcoming opportunities */}
-      {canSee("opportunities", role) && (
+      {canSee("opportunities", role, permissions) && (
         <section>
           <SectionHead>Upcoming Opportunities</SectionHead>
           {upcoming.length === 0 ? (

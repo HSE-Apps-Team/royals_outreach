@@ -7,6 +7,7 @@ import { getClubConfigById } from "@/actions/club";
 import { getClubCategories } from "@/actions/categories";
 import { getClubMembers } from "@/actions/members";
 import { getMemberGroups } from "@/actions/groups";
+import { requireClubPermit } from "@/lib/auth/guards";
 
 export default function MemberGroupsPage({ params }: PageProps<"/club/[clubId]/groups">) {
   return (
@@ -19,6 +20,7 @@ export default function MemberGroupsPage({ params }: PageProps<"/club/[clubId]/g
 async function MemberGroupsLoader({ params }: { params: Promise<{ clubId: string }> }) {
   const clubId = Number((await params).clubId);
   if (!Number.isInteger(clubId)) notFound();
+  await requireClubPermit(clubId, "groups");
 
   const [club, groups, categories, members] = await Promise.all([
     getClubConfigById(clubId),

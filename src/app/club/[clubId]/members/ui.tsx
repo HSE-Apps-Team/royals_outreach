@@ -539,7 +539,7 @@ export default function ManageMembersUI({
             reportAdd(await addStudentsToClub(clubId, students))
           }
           onSearch={(query) => searchStudentList(clubId, query)}
-          onCheckNew={checkNewStudent}
+          onCheckNew={(student) => checkNewStudent(clubId, student)}
           onAddNew={async (student) =>
             reportAdd(await addNewStudentToClub(clubId, student))
           }

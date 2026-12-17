@@ -7,6 +7,7 @@ import { getCurrentStudent } from "@/actions/student";
 import { getMyPendingRequestCount } from "@/actions/hours";
 import { getMyEventsTodayCount } from "@/actions/events";
 import "../css/shell.css";
+import { requireUser } from "@/lib/auth/guards";
 
 export default function StudentLayout({ children }: LayoutProps<"/student">) {
   return (
@@ -26,6 +27,7 @@ export default function StudentLayout({ children }: LayoutProps<"/student">) {
 async function StudentNavLoader() {
   // Reads the signed-in user, so this renders at request time
   await connection();
+  await requireUser("student");
   const [student, pendingRequests, eventsToday] = await Promise.all([
     getCurrentStudent(),
     getMyPendingRequestCount(),

@@ -7,6 +7,7 @@ import { getStudentEvents, type StudentEventRecord } from "@/actions/events";
 import { getStudentGoalProgress, getStudentRequests, type ClubGoalProgress, type MyRequest } from "@/actions/hours";
 import { getRollCallClubsFor, type RollCallClub } from "@/lib/rollCallClubs";
 import { getAllStudents } from "@/lib/ssot";
+import { assertUser } from "@/lib/auth/guards";
 
 /** A student in the Look Up Students search. Clubs and hours load when the student is picked. */
 export type StudentIndexEntry = {
@@ -37,8 +38,8 @@ export type StudentLookupDetail = {
 //--------------------------------------------------------------------------------------//
 
 // Every student in the school, students who left included, by last name then first name.
-// TODO: check the session is staff or admin once auth is added
 export const getStudentIndex = async (): Promise<StudentIndexEntry[]> => {
+  await assertUser("staff", "admin");
   const students = await getAllStudents();
 
   return students.map((s) => ({
@@ -53,6 +54,7 @@ export const getStudentIndex = async (): Promise<StudentIndexEntry[]> => {
 
 // Every club involvement, not just the clubs the staff member sponsors.
 export const getStudentLookupDetail = async (studentId: number): Promise<StudentLookupDetail> => {
+  await assertUser("staff", "admin");
   const [clubs, rollCallClubs, requests, events] = await Promise.all([
     getStudentGoalProgress(studentId),
     getRollCallClubsFor(studentId, { includeInactive: true }),

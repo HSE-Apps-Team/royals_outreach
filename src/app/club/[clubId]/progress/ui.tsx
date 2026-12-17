@@ -24,6 +24,8 @@ import { sendStaffSummaryNow, type ClubProgress, type StudentProgress } from "@/
 type HoursProgressUIProps = {
   clubId: number;
   progress: ClubProgress;
+  /** Staff and admins (not club execs) get the testing-only Send Advisor Report Now button. */
+  isStaff: boolean;
 };
 
 const ALL = "all";
@@ -36,7 +38,7 @@ const progressLabel = (s: StudentProgress) => (s.noHoursNeeded ? "Exec" : `${per
 
 const hoursOf = (value: number, goal: number) => formatHours(value, goal).replace(" / ", " of ");
 
-export default function HoursProgressUI({ clubId, progress }: HoursProgressUIProps) {
+export default function HoursProgressUI({ clubId, progress, isStaff }: HoursProgressUIProps) {
   const { clubName, groups, students, total } = progress;
   const { showToast } = useToast();
   const [isEmailing, setIsEmailing] = useState(false);
@@ -88,9 +90,11 @@ export default function HoursProgressUI({ clubId, progress }: HoursProgressUIPro
         clubName={clubName}
         actions={
           // TODO: testing only, remove before launch
-          <SaveButton size="sm" variant="secondary" icon="envelope" disabled={isEmailing} onClick={sendReportNow}>
-            {isEmailing ? "Sending..." : "Send Advisor Report Now"}
-          </SaveButton>
+          isStaff && (
+            <SaveButton size="sm" variant="secondary" icon="envelope" disabled={isEmailing} onClick={sendReportNow}>
+              {isEmailing ? "Sending..." : "Send Advisor Report Now"}
+            </SaveButton>
+          )
         }
       />
 

@@ -51,6 +51,8 @@ type EventAttendanceUIProps = {
   event: ClubEventDetail;
   /** The school's date, for the Today chip. */
   today: string;
+  /** May edit the event (staff, admins, execs with Manage Events). */
+  canManage: boolean;
 };
 
 type Filter = "all" | AttendanceStatus | "none";
@@ -77,7 +79,7 @@ const cameIn = (attendance: EventAttendance | null) =>
 
 const students = (n: number) => `${n} ${n === 1 ? "student" : "students"}`;
 
-export default function EventAttendanceUI({ clubId, clubName, event, today }: EventAttendanceUIProps) {
+export default function EventAttendanceUI({ clubId, clubName, event, today, canManage }: EventAttendanceUIProps) {
   const { showToast } = useToast();
   const searchId = useId();
 
@@ -423,9 +425,11 @@ export default function EventAttendanceUI({ clubId, clubName, event, today }: Ev
           <SaveButton variant="secondary" icon="download" onClick={handleExport} disabled={roster.length === 0}>
             Export Attendance
           </SaveButton>
-          <SaveButton variant="ghost" icon="pencil" href={`/club/${clubId}/events?edit=${event.eventId}`}>
-            Edit Event
-          </SaveButton>
+          {canManage && (
+            <SaveButton variant="ghost" icon="pencil" href={`/club/${clubId}/events?edit=${event.eventId}`}>
+              Edit Event
+            </SaveButton>
+          )}
         </div>
       </div>
 

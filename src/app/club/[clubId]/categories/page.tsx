@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import ClubCategoriesUI from "./ui";
 import { getClubConfigById } from "@/actions/club";
 import { getClubCategories } from "@/actions/categories";
+import { requireClubPermit } from "@/lib/auth/guards";
 
 export default function ClubCategoriesPage({ params }: PageProps<"/club/[clubId]/categories">) {
   return (
@@ -17,6 +18,7 @@ export default function ClubCategoriesPage({ params }: PageProps<"/club/[clubId]
 async function ClubCategoriesLoader({ params }: { params: Promise<{ clubId: string }> }) {
   const clubId = Number((await params).clubId);
   if (!Number.isInteger(clubId)) notFound();
+  await requireClubPermit(clubId, "categories");
 
   const [club, categories] = await Promise.all([getClubConfigById(clubId), getClubCategories(clubId)]);
   if (!club) notFound();

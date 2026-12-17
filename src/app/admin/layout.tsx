@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import AdminNavUI from "./nav";
 import { getCurrentAdmin } from "@/actions/admin";
 import "../css/shell.css";
+import { requireUser } from "@/lib/auth/guards";
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
@@ -24,6 +25,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
 async function AdminNavLoader() {
   // Reads the signed-in user, so this renders at request time
   await connection();
+  await requireUser("admin");
   const admin = await getCurrentAdmin();
 
   return <AdminNavUI user={admin ? { fName: admin.fName, lName: admin.lName, role: "Admin" } : null} />;

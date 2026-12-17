@@ -48,6 +48,8 @@ type HourRequestsUIProps = {
   members: ClubMember[];
   /** The school's date, so the forms match the server's check. */
   today: string;
+  /** Staff and admins (not club execs) get the testing-only Send Email Now button. */
+  isStaff: boolean;
 };
 
 type TabValue = "pending" | "email" | "approved" | "denied";
@@ -166,7 +168,7 @@ const snapshotOf = (r: ClubRequest): ClubRequestSnapshot => ({
 //                                         Page                                         //
 //--------------------------------------------------------------------------------------//
 
-export default function HourRequestsUI({ clubId, clubName, requests, categories, members, today }: HourRequestsUIProps) {
+export default function HourRequestsUI({ clubId, clubName, requests, categories, members, today, isStaff }: HourRequestsUIProps) {
   const { showToast } = useToast();
 
   const [tab, setTab] = useState<TabValue>("pending");
@@ -473,9 +475,11 @@ export default function HourRequestsUI({ clubId, clubName, requests, categories,
         actions={
           <>
             {/* TODO: testing only, remove before launch */}
-            <SaveButton size="sm" variant="secondary" icon="envelope" disabled={isEmailing} onClick={sendEmailNow}>
-              {isEmailing ? "Sending..." : "Send Email Now"}
-            </SaveButton>
+            {isStaff && (
+              <SaveButton size="sm" variant="secondary" icon="envelope" disabled={isEmailing} onClick={sendEmailNow}>
+                {isEmailing ? "Sending..." : "Send Email Now"}
+              </SaveButton>
+            )}
             <SaveButton size="sm" variant="secondary" icon="plus-circle" onClick={() => setDialog({ type: "add" })}>
               Add Hours Manually
             </SaveButton>

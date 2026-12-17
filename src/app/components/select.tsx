@@ -26,6 +26,8 @@ type SelectProps = {
   required?: boolean;
   className?: string;
   style?: React.CSSProperties;
+  /** Accessible name when no visible label is shown. */
+  ariaLabel?: string;
 };
 
 export default function Select({
@@ -43,6 +45,7 @@ export default function Select({
   required = false,
   className = "",
   style,
+  ariaLabel,
 }: SelectProps) {
   const autoId = useId();
   const selectId = id ?? autoId;
@@ -73,6 +76,7 @@ export default function Select({
           onChange={onChange}
           disabled={disabled}
           required={required}
+          aria-label={ariaLabel}
           aria-invalid={error ? true : undefined}
           aria-describedby={messageId}
           {...valueProps}

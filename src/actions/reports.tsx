@@ -30,6 +30,7 @@ import type { PgTable } from "drizzle-orm/pg-core";
 import { getClubProgress } from "@/actions/clubProgress";
 import { getAllStudents, getGradClasses } from "@/lib/ssot";
 import { schoolToday } from "@/lib/schoolDate";
+import { assertUser } from "@/lib/auth/guards";
 
 // The admin Reports page. The page reads everything it needs here and builds each file in the
 // browser (src/lib/reports.ts), the same way the club panel's Excel exports work.
@@ -184,8 +185,8 @@ const toCell = (value: unknown): Cell => {
 //                                         Read                                         //
 //--------------------------------------------------------------------------------------//
 
-// TODO: check the session is an admin once auth is added
 export const getReportFilters = async (): Promise<ReportFilters> => {
+  await assertUser("admin");
   const [clubs, categories, classes] = await Promise.all([
     db.select({ clubId: clubData.clubId, clubName: clubData.clubName }).from(clubData).where(liveClub).orderBy(clubData.clubName),
     db
@@ -206,8 +207,8 @@ export const getReportFilters = async (): Promise<ReportFilters> => {
 };
 
 // Everything the reports are built from, in one round trip.
-// TODO: check the session is an admin once auth is added
 export const getReportData = async (): Promise<ReportData> => {
+  await assertUser("admin");
   const [students, clubs, categories, staff, memberships, groups, roles, logged, added, sheets, regs] = await Promise.all([
     // Students who left are included, so their past hours still have a name and class
     getAllStudents(),
@@ -401,8 +402,8 @@ export const getReportData = async (): Promise<ReportData> => {
 };
 
 // Each club's goal totals, worked out the same way as the club's Hours Progress page.
-// TODO: check the session is an admin once auth is added
 export const getGoalProgressByClub = async (): Promise<ClubGoalRow[]> => {
+  await assertUser("admin");
   const clubs = await db.select({ clubId: clubData.clubId }).from(clubData).where(liveClub).orderBy(clubData.clubName);
   const progress = await Promise.all(clubs.map((c) => getClubProgress(c.clubId)));
 
@@ -420,8 +421,8 @@ export const getGoalProgressByClub = async (): Promise<ClubGoalRow[]> => {
 };
 
 // Every row of every table, deleted clubs included, for Export All Tables.
-// TODO: check the session is an admin once auth is added
 export const getAllTables = async (): Promise<TableDump[]> => {
+  await assertUser("admin");
   // The schema module also exports relations, which are not tables
   const tables = Object.values(schema).filter((value) => isTable(value)) as unknown as PgTable[];
 
@@ -551,8 +552,8 @@ const readRollCallHistory = async (): Promise<History | null> => {
 
 // Everything the Attendance quick reports are built from. With includeRollCall, Royal Roll
 // Call's clubs, members, groups, events and attendance are merged in.
-// TODO: check the session is an admin once auth is added
 export const getAttendanceData = async ({ includeRollCall = false } = {}): Promise<AttendanceData> => {
+  await assertUser("admin");
   const [own, rollCall, students] = await Promise.all([
     readHistory(db),
     includeRollCall ? readRollCallHistory() : Promise.resolve(null),

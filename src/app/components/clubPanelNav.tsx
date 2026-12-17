@@ -5,6 +5,7 @@
 import React from "react";
 import SideNav, { SideNavItem, SideNavUser } from "./sideNav";
 import { canSee, ClubRole, ClubSection } from "@/lib/canSee";
+import type { PermissionKey } from "@/lib/clubPermissions";
 
 type ClubPanelSectionDef = {
   value: ClubSection;
@@ -36,6 +37,14 @@ export const CLUB_PANEL_BACK_LABELS: Record<ClubRole, string> = {
   Admin: "Back To Admin Homepage",
 };
 
+/** The role line under the signed-in user's name. */
+export const CLUB_PANEL_ROLE_LABELS: Record<ClubRole, string> = {
+  Staff: "Staff",
+  Student: "Student Exec",
+  Admin: "Admin",
+};
+
+/** Sample users for /preview. */
 export const CLUB_PANEL_USERS: Record<ClubRole, SideNavUser> = {
   Staff: { fName: "Iroh", lName: "Bennett", role: "Staff" },
   Student: { fName: "Aang", lName: "Smith", role: "Student Exec" },
@@ -44,6 +53,8 @@ export const CLUB_PANEL_USERS: Record<ClubRole, SideNavUser> = {
 
 export type ClubPanelNavOptions = {
   role?: ClubRole;
+  /** A club exec's role permissions; decide which sections they see. Ignored for Staff and Admin. */
+  permissions?: readonly PermissionKey[];
   /** Red count badges by section, e.g. { requests: 7, opportunities: 3 }. */
   badges?: Partial<Record<ClubSection, number | string>>;
   /** Club OneDrive folder. Image Folder opens it in a new tab. */
@@ -56,10 +67,11 @@ export type ClubPanelNavOptions = {
  */
 export function buildClubPanelNavItems({
   role = "Staff",
+  permissions = [],
   badges = { requests: 7, opportunities: 3 },
   imageFolderHref = "https://onedrive.live.com",
 }: ClubPanelNavOptions = {}): SideNavItem[] {
-  const visible = CLUB_PANEL_SECTIONS.filter((s) => canSee(s.value, role));
+  const visible = CLUB_PANEL_SECTIONS.filter((s) => canSee(s.value, role, permissions));
   const items: SideNavItem[] = [];
   let lastGroup = "";
 
@@ -98,6 +110,7 @@ type ClubPanelNavProps = ClubPanelNavOptions & {
 
 export default function ClubPanelNav({
   role = "Staff",
+  permissions = [],
   badges,
   imageFolderHref,
   value = "overview",
@@ -110,8 +123,8 @@ export default function ClubPanelNav({
   logoHref,
   className = "",
 }: ClubPanelNavProps) {
-  const items = buildClubPanelNavItems({ role, badges, imageFolderHref });
-  const active = canSee(value, role) ? value : "overview";
+  const items = buildClubPanelNavItems({ role, permissions, badges, imageFolderHref });
+  const active = canSee(value, role, permissions) ? value : "overview";
 
   return (
     <SideNav

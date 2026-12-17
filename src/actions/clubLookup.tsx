@@ -9,6 +9,7 @@ import { eq, sql } from "drizzle-orm";
 import { getClubProgress, type CategoryHours } from "@/actions/clubProgress";
 import { getClubMembers } from "@/actions/members";
 import { getClubRequests, type ClubRequest } from "@/actions/clubRequests";
+import { asCheckedClub, assertClubAccess } from "@/lib/auth/guards";
 
 /** One member, active or not, on the club's Look Up Students page. */
 export type ClubLookupStudent = {
@@ -39,6 +40,11 @@ export type ClubLookup = {
 
 // Every member, inactive ones included, sorted by last name then first name.
 export const getClubLookup = async (clubId: number): Promise<ClubLookup | null> => {
+  await assertClubAccess(clubId, { permission: "view_students" });
+  return asCheckedClub(clubId, () => loadClubLookup(clubId));
+};
+
+const loadClubLookup = async (clubId: number): Promise<ClubLookup | null> => {
   const [progress, members, requests, added] = await Promise.all([
     getClubProgress(clubId, { includeInactive: true }),
     getClubMembers(clubId),

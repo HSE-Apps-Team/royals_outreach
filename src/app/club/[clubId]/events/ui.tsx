@@ -26,6 +26,8 @@ type EventsUIProps = {
   today: string;
   /** From ?edit=, opens that event's Edit Event dialog on load. */
   initialEditId: number | null;
+  /** May create, edit and delete events (staff, admins, execs with Manage Events). */
+  canManage: boolean;
 };
 
 type Tab = "upcoming" | "past";
@@ -33,12 +35,12 @@ type Tab = "upcoming" | "past";
 // What the dialog is showing: a new event, an event being edited, or nothing
 type Editing = { event: ClubEventSummary | null } | null;
 
-export default function EventsUI({ clubId, clubName, events, groups, today, initialEditId }: EventsUIProps) {
+export default function EventsUI({ clubId, clubName, events, groups, today, initialEditId, canManage }: EventsUIProps) {
   const router = useRouter();
 
   const [tab, setTab] = useState<Tab>("upcoming");
   const [editing, setEditing] = useState<Editing>(() => {
-    const event = initialEditId === null ? undefined : events.find((e) => e.eventId === initialEditId);
+    const event = initialEditId === null || !canManage ? undefined : events.find((e) => e.eventId === initialEditId);
     return event ? { event } : null;
   });
 
@@ -60,9 +62,11 @@ export default function EventsUI({ clubId, clubName, events, groups, today, init
         subtitle="Plan club meetings and take attendance at the door."
         clubName={clubName}
         actions={
-          <SaveButton size="sm" icon="plus-circle" onClick={() => setEditing({ event: null })}>
-            Create Event
-          </SaveButton>
+          canManage && (
+            <SaveButton size="sm" icon="plus-circle" onClick={() => setEditing({ event: null })}>
+              Create Event
+            </SaveButton>
+          )
         }
       />
 
@@ -95,7 +99,7 @@ export default function EventsUI({ clubId, clubName, events, groups, today, init
               event={event}
               today={today}
               href={`/club/${clubId}/events/${event.eventId}`}
-              onEdit={() => setEditing({ event })}
+              onEdit={canManage ? () => setEditing({ event }) : undefined}
             />
           ))}
         </ul>
@@ -120,7 +124,8 @@ type EventRowProps = {
   event: ClubEventSummary;
   today: string;
   href: string;
-  onEdit: () => void;
+  /** Leave out to hide the Edit button. */
+  onEdit?: () => void;
 };
 
 function EventRow({ event, today, href, onEdit }: EventRowProps) {
@@ -205,7 +210,7 @@ function EventRow({ event, today, href, onEdit }: EventRowProps) {
           {buttonLabel}
           <span className="visually-hidden"> for {event.name}</span>
         </SaveButton>
-        <IconButton icon="pencil" label={`Edit ${event.name}`} size={22} onClick={onEdit} />
+        {onEdit && <IconButton icon="pencil" label={`Edit ${event.name}`} size={22} onClick={onEdit} />}
       </div>
     </li>
   );

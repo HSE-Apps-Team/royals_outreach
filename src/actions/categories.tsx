@@ -8,6 +8,7 @@ import { additionalHours, categoryClubGroupAssignment, categoryData, loggedHours
 import { and, count, eq, inArray, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { refresh } from "next/cache";
+import { assertClubAccess } from "@/lib/auth/guards";
 
 export type ClubCategory = {
   /** Zero or negative for a category that is not saved yet. */
@@ -100,6 +101,7 @@ const movePendingRequests = (category: ClubCategory) => {
 //--------------------------------------------------------------------------------------//
 
 export const getClubCategories = async (clubId: number): Promise<ClubCategory[]> => {
+  await assertClubAccess(clubId);
   const categories = await db
     .select()
     .from(categoryData)
@@ -117,6 +119,11 @@ export const getClubCategories = async (clubId: number): Promise<ClubCategory[]>
 
 // How much points at a category. A category in use cannot be deleted.
 export const getCategoryUsage = async (categoryId: number): Promise<CategoryUsage> => {
+  const [category] = Number.isInteger(categoryId)
+    ? await db.select({ clubId: categoryData.clubId }).from(categoryData).where(eq(categoryData.categoryId, categoryId)).limit(1)
+    : [];
+  await assertClubAccess(category?.clubId ?? 0, { permission: "manage_categories" });
+
   const [logged, additional, opportunities] = await Promise.all([
     countWhere(loggedHours, categoryId),
     countWhere(additionalHours, categoryId),
@@ -131,6 +138,7 @@ export const getCategoryRequestChanges = async (
   clubId: number,
   categories: ClubCategory[],
 ): Promise<CategoryRequestChanges[]> => {
+  await assertClubAccess(clubId, { permission: "manage_categories" });
   const owned = new Map((await getClubCategories(clubId)).map((c) => [c.categoryId, c]));
   const changed = categories.filter((c) => owned.has(c.categoryId) && rulesChanged(owned.get(c.categoryId), c));
   if (changed.length === 0) return [];
@@ -191,6 +199,7 @@ export const saveClubCategories = async (
   categories: ClubCategory[],
   deletedIds: number[],
 ): Promise<{ success: true; categories: ClubCategory[] } | { success: false; error: string }> => {
+  await assertClubAccess(clubId, { permission: "manage_categories" });
   const cleaned = categories.map((c) => ({
     ...c,
     categoryName: c.categoryName.trim().replace(/\s+/g, " "),

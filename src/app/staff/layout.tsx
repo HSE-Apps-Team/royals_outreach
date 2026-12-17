@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import StaffNavUI from "./nav";
 import { getCurrentStaff } from "@/actions/staff";
 import "../css/shell.css";
+import { requireUser } from "@/lib/auth/guards";
 
 export default function StaffLayout({ children }: LayoutProps<"/staff">) {
   return (
@@ -24,6 +25,7 @@ export default function StaffLayout({ children }: LayoutProps<"/staff">) {
 async function StaffNavLoader() {
   // Reads the signed-in user, so this renders at request time
   await connection();
+  await requireUser("staff");
   const staff = await getCurrentStaff();
 
   return <StaffNavUI user={staff ? { fName: staff.fName, lName: staff.lName, role: "Staff" } : null} />;

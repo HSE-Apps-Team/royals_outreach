@@ -11,6 +11,7 @@ import { getClubEvents, type ClubEventSummary } from "@/actions/events";
 import { formatDate } from "@/lib/formatDate";
 import { formatTimeRange } from "@/lib/formatTime";
 import { schoolToday } from "@/lib/schoolDate";
+import { asCheckedClub, assertClubAccess } from "@/lib/auth/guards";
 
 /** One upcoming opportunity on the Overview. */
 export type OverviewOpportunity = {
@@ -57,7 +58,13 @@ const UPCOMING_SHOWN = 3;
 //--------------------------------------------------------------------------------------//
 
 // Everything the club panel Overview shows. Null when the club does not exist.
+// Every exec sees the Overview, so it reads progress and events through the club check made here.
 export const getClubOverview = async (clubId: number): Promise<ClubOverview | null> => {
+  await assertClubAccess(clubId);
+  return asCheckedClub(clubId, () => loadClubOverview(clubId));
+};
+
+const loadClubOverview = async (clubId: number): Promise<ClubOverview | null> => {
   const today = schoolToday();
   const isUpcoming = and(eq(categoryData.clubId, clubId), gte(signUps.date, today));
 

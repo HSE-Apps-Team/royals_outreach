@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import ExportPortfolioUI from "./ui";
 import { getExportOptions } from "@/actions/portfolio";
+import { requireUser } from "@/lib/auth/guards";
 
 export default function ExportPortfolioPage() {
   return (
@@ -14,8 +15,9 @@ export default function ExportPortfolioPage() {
 }
 
 async function ExportPortfolioLoader() {
-  // TODO: reading the session makes this request-time once auth is added
+  // Reads the signed-in user, so this renders at request time
   await connection();
+  await requireUser("student");
   const { clubs, totalHours } = await getExportOptions();
 
   return <ExportPortfolioUI clubs={clubs} totalHours={totalHours} />;

@@ -56,12 +56,20 @@ npm run dev             # http://localhost:3000
 |---|---|---|---|
 | Home | `/` | Everyone | Landing page, club directory |
 | Student | `/student/*` | Students | Dashboard, log hours, my requests, goals, events, Service Portfolio export |
-| Club panel | `/club/[clubId]/*` | Club execs | Hour requests, members, groups, categories, events and attendance, progress, config |
+| Club panel | `/club/[clubId]/*` | Assigned staff, admins, club execs | Hour requests, members, groups, categories, events and attendance, progress, config, exec roles |
 | Staff | `/staff/*` | Club sponsors | Their clubs, student lookup |
 | Admin | `/admin/*` | Administrators | All clubs, student lookup, reports |
 | Coordinator | `/coordinator/[token]` | Off-campus contacts | Approve or deny hours from an email link (no account) |
 | Verify | `/verify/[code]` | Anyone | Check that a Service Portfolio PDF is genuine |
 | Cron | `/api/cron/*` | Vercel Cron | Daily coordinator emails, weekly staff summaries (see `vercel.json`) |
+
+### Who can do what
+
+Pages and server actions both check (`src/lib/auth/guards.ts`); the proxy only checks that someone is signed in.
+
+- **Students** (`@hsestudents.org`, active in hse-ssot) use `/student`. **Staff** (`@hse.k12.in.us`) use `/staff` and the panels of the clubs they're assigned to; they can create clubs and assign staff. **Admins** (hse-ssot's school admin list) use `/admin`, every club panel, Reports, and can delete clubs.
+- **Club execs** are students with an exec role in a club. Staff build roles on **Exec And Roles**; each permission opens part of the panel (`src/lib/clubPermissions.ts`, `src/lib/canSee.ts`). Overview is open to every exec. Within an area, a higher permission includes the lower one (Manage Events includes Take Attendance). Execs with Manage Exec And Roles can only give out permissions their own role has.
+- **Staff only:** adding a brand-new student to the school list, reactivating a student who left, Export, and the "Send ... Now" test buttons.
 
 ### Life of an hour request
 
@@ -106,5 +114,4 @@ mockups/               Read-only design specs the pages were built from
 
 ### Not yet built
 
-- **Roles (RBAC).** Microsoft sign-in and dev mode work, and pages act as the signed-in user (`src/lib/auth/currentUser.ts`). Who may open which area and club panel is not checked yet: the club panel's role is still `CURRENT_CLUB_ROLE` in `src/lib/canSee.ts`, and staff/admin checks are marked `TODO` in the actions.
 - **Pre-launch buttons.** "Send Email Now" and "Send Advisor Report Now" are test tools, marked `TODO` for removal before launch.

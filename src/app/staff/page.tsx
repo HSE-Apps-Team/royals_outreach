@@ -7,6 +7,7 @@ import ClubPanelTiles from "@/app/components/clubPanelTiles";
 import "@/app/css/staff.css";
 import { getCurrentStaff, getMyStaffClubs } from "@/actions/staff";
 import { fullName } from "@/lib/personName";
+import { requireUser } from "@/lib/auth/guards";
 
 // TODO: show each club's logo once logos are uploaded; clubs have no icon of their own
 const CLUB_ICON = "people";
@@ -20,8 +21,9 @@ export default function StaffHomePage() {
 }
 
 async function StaffHomeLoader() {
-  // TODO: reading the session makes this request-time once auth is added
+  // Reads the signed-in user, so this renders at request time
   await connection();
+  await requireUser("staff");
   const [staff, clubs] = await Promise.all([getCurrentStaff(), getMyStaffClubs()]);
 
   return (

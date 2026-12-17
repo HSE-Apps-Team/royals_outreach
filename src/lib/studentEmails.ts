@@ -1,9 +1,18 @@
 import { db } from "@/db";
-import { categoryData, clubData, loggedHours, studentClubMembership } from "@/db/schema";
+import {
+  categoryData,
+  clubData,
+  loggedHours,
+  permissionsList,
+  rolePermissions,
+  studentClubMembership,
+  studentRoleAssignment,
+} from "@/db/schema";
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { getStudentsByIds, type Student } from "@/lib/ssot";
 import { getSponsorsByClub } from "@/lib/coordinatorEmails";
 import type { EmailContact } from "@/lib/emailTemplates";
+import type { PermissionKey } from "@/lib/clubPermissions";
 import { cancelEmail, emailDisabledReason, inBatches, sendEmail, sendEmailBatch, type OutgoingEmail } from "@/lib/email";
 import { formatDate } from "@/lib/formatDate";
 import { fullName } from "@/lib/personName";
@@ -143,16 +152,26 @@ const progressFor = async (studentId: number, rows: LogRow[]): Promise<StudentEm
   return progress;
 };
 
-// Student execs of the club who are current students, listed as contacts after the sponsors.
-// TODO: once roles are in use, only execs whose role has access to hour requests.
+// Student execs of the club who are current students and whose exec role can review hour
+// requests, listed as contacts after the sponsors.
 const getExecContacts = async (clubId: number): Promise<EmailContact[]> => {
   const rows = await db
     .select({ studentId: studentClubMembership.studentId })
     .from(studentClubMembership)
+    .innerJoin(
+      studentRoleAssignment,
+      and(
+        eq(studentRoleAssignment.clubId, studentClubMembership.clubId),
+        eq(studentRoleAssignment.studentId, studentClubMembership.studentId),
+      ),
+    )
+    .innerJoin(rolePermissions, eq(rolePermissions.roleId, studentRoleAssignment.roleId))
+    .innerJoin(permissionsList, eq(permissionsList.permissionId, rolePermissions.permissionId))
     .where(
       and(
         eq(studentClubMembership.clubId, clubId),
         eq(studentClubMembership.is_exec, true),
+        eq(permissionsList.permissionKey, "review_requests" satisfies PermissionKey),
         sql`coalesce(${studentClubMembership.membership_status}, true)`,
         isNotNull(studentClubMembership.studentId),
       ),

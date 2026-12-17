@@ -8,6 +8,7 @@ import { getGoalProgress, getMyRequests } from "@/actions/hours";
 import { getMyUpcomingSignUps } from "@/actions/opportunities";
 import { getMyEvents } from "@/actions/events";
 import { schoolToday } from "@/lib/schoolDate";
+import { requireUser } from "@/lib/auth/guards";
 
 export default function StudentHomePage() {
   return (
@@ -18,8 +19,9 @@ export default function StudentHomePage() {
 }
 
 async function StudentHomeLoader() {
-  // TODO: reading the session makes this request-time once auth is added
+  // Reads the signed-in user, so this renders at request time
   await connection();
+  await requireUser("student");
   const [student, clubs, rollCallClubs, requests, signUps, events] = await Promise.all([
     getCurrentStudent(),
     getGoalProgress(),

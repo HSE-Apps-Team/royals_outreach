@@ -11,6 +11,7 @@ import { getClubCategories } from "@/actions/categories";
 import { getClubMembers } from "@/actions/members";
 import { roundHours } from "@/lib/formatHours";
 import { sendStaffWeeklySummaries } from "@/lib/staffSummary";
+import { asCheckedClub, assertClubAccess } from "@/lib/auth/guards";
 
 /** Hours toward one category goal. Value is approved hours; pending still waits on verification. */
 export type CategoryHours = {
@@ -84,7 +85,15 @@ const capped = (c: CategoryHours) => {
 // `includeInactive` adds inactive members to the student list; the club totals still leave them out.
 export const getClubProgress = async (
   clubId: number,
-  { includeInactive = false }: { includeInactive?: boolean } = {},
+  options: { includeInactive?: boolean } = {},
+): Promise<ClubProgress | null> => {
+  await assertClubAccess(clubId, { permission: "view_progress" });
+  return asCheckedClub(clubId, () => loadClubProgress(clubId, options));
+};
+
+const loadClubProgress = async (
+  clubId: number,
+  { includeInactive = false }: { includeInactive?: boolean },
 ): Promise<ClubProgress | null> => {
   const [club, categories, members, groups, groupLinks, logged, added] = await Promise.all([
     getClubConfigById(clubId),
@@ -207,6 +216,7 @@ export const getClubProgress = async (
 export const sendStaffSummaryNow = async (
   clubId: number,
 ): Promise<{ success: true; sent: number } | { success: false; error: string }> => {
+  await assertClubAccess(clubId, { staffOnly: true });
   if (!Number.isInteger(clubId)) return { success: false, error: "Club not found." };
 
   const report = await sendStaffWeeklySummaries({ clubId, now: true });

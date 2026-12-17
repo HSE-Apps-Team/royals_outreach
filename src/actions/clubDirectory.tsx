@@ -14,6 +14,7 @@ import {
 } from "@/db/schema";
 import { and, count, eq, inArray, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
+import { assertUser } from "@/lib/auth/guards";
 
 // The All Clubs page (staff and admin): every club, creating clubs, assigning staff and,
 // for admins, deleting clubs.
@@ -43,6 +44,7 @@ type ActionResult = { success: true } | { success: false; error: string };
 
 // Every staff member, by last name then first name.
 export const getAllStaff = async (): Promise<StaffMember[]> => {
+  await assertUser("staff", "admin");
   const staff = await db
     .select({ staffId: staffUserData.staffId, fName: staffUserData.fName, lName: staffUserData.lName })
     .from(staffUserData)
@@ -53,6 +55,7 @@ export const getAllStaff = async (): Promise<StaffMember[]> => {
 
 // Every club with its member count, category count and assigned staff, for All Clubs.
 export const getAllClubs = async (): Promise<DirectoryClubRow[]> => {
+  await assertUser("staff", "admin");
   const [clubs, members, categories, staff] = await Promise.all([
     db
       .select({ clubId: clubData.clubId, clubName: clubData.clubName })
@@ -100,6 +103,7 @@ export const getAllClubs = async (): Promise<DirectoryClubRow[]> => {
 // A new club only has a name; its hour settings are filled in on Club Config.
 // Staff and admins can create clubs and assign staff. Deleting clubs is admin only.
 export const createClub = async (name: string, staffId: number | null): Promise<ActionResult> => {
+  await assertUser("staff", "admin");
   const clubName = name.trim().replace(/\s+/g, " ");
   if (!clubName) return { success: false, error: "Club name is required." };
 
@@ -120,6 +124,7 @@ export const createClub = async (name: string, staffId: number | null): Promise<
 };
 
 export const addStaffToClub = async (clubId: number, staffId: number): Promise<ActionResult> => {
+  await assertUser("staff", "admin");
   // Skip the insert when the staff member is already assigned, so a double click adds one row
   const [existing] = await db
     .select({ num: clubStaffAssignment.num })
@@ -138,6 +143,7 @@ export const addStaffToClub = async (clubId: number, staffId: number): Promise<A
 //--------------------------------------------------------------------------------------//
 
 export const removeStaffFromClub = async (clubId: number, staffId: number): Promise<ActionResult> => {
+  await assertUser("staff", "admin");
   await db
     .delete(clubStaffAssignment)
     .where(and(eq(clubStaffAssignment.clubId, clubId), eq(clubStaffAssignment.staffId, staffId)));
@@ -151,8 +157,8 @@ const DELETED_CLUB_MESSAGE = "This club was deleted.";
 // Soft delete: the club and everything under it stay in the database, so students' logged
 // hours keep their club and category names. The club disappears from every list and its
 // panel 404s. Undo by setting is_deleted back to false (denied requests stay denied).
-// TODO: check the session is an admin once auth is added
 export const deleteClub = async (clubId: number): Promise<ActionResult> => {
+  await assertUser("admin");
   // No one can review a deleted club's requests, so pending ones are denied. As with an exec's
   // deny, a coordinator who never verified the request is dropped from it.
   await db

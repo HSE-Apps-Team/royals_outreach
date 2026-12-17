@@ -15,6 +15,7 @@ import { sendCoordinatorEmails } from "@/lib/coordinatorEmails";
 import { checkCurrentStudents, getStudentsByIds } from "@/lib/ssot";
 import { cancelDeletedClubEmails, updateClubDecisionEmails } from "@/lib/studentEmails";
 import { MAX_MESSAGE_LENGTH, dateError, hoursError, opportunityNameError } from "@/lib/validateLoggedHours";
+import { assertClubAccess } from "@/lib/auth/guards";
 
 /** A request on the club panel's Hour Requests page. */
 export type ClubRequest = HourRequest & {
@@ -106,6 +107,7 @@ const isInClub = async (clubId: number, categoryId: number) => {
 
 // Every request logged to the club, newest first.
 export const getClubRequests = async (clubId: number): Promise<ClubRequest[]> => {
+  await assertClubAccess(clubId, { permission: "review_requests" });
   const rows = await db
     .select({
       request: loggedHours,
@@ -151,6 +153,7 @@ export const getClubRequests = async (clubId: number): Promise<ClubRequest[]> =>
 
 // The Hour Requests badge in the side nav: only requests waiting on the club.
 export const getClubPendingRequestCount = async (clubId: number): Promise<number> => {
+  await assertClubAccess(clubId, { permission: "review_requests" });
   const [row] = await db
     .select({ pending: count() })
     .from(loggedHours)
@@ -165,6 +168,7 @@ export const getClubPendingRequestCount = async (clubId: number): Promise<number
 
 // Approving a request still waiting on its coordinator is the Override Approve button.
 export const approveClubRequest = async (clubId: number, requestId: number): Promise<ClubRequestResult> => {
+  await assertClubAccess(clubId, { permission: "review_requests" });
   const updated = await db
     .update(loggedHours)
     .set({ status: "Approved", decidedAt: new Date(), denyMessage: null, ...DROP_UNVERIFIED_COORDINATOR })
@@ -181,6 +185,7 @@ export const denyClubRequest = async (
   requestId: number,
   message: string,
 ): Promise<ClubRequestResult> => {
+  await assertClubAccess(clubId, { permission: "review_requests" });
   const denyMessage = String(message ?? "").trim();
   const problem = denyMessageError(denyMessage);
   if (problem) return { success: false, error: problem };
@@ -198,6 +203,7 @@ export const denyClubRequest = async (
 
 // The bulk bar's Approve Selected. Rows someone else already reviewed are skipped.
 export const approveClubRequests = async (clubId: number, ids: number[]): Promise<ClubBulkResult> => {
+  await assertClubAccess(clubId, { permission: "review_requests" });
   const requestIds = cleanIds(ids);
   if (requestIds.length === 0) return { success: false, error: "Select at least one request." };
   if (requestIds.length > MAX_BULK) return { success: false, error: `Select ${MAX_BULK} requests or fewer.` };
@@ -221,6 +227,7 @@ export const approveClubRequests = async (clubId: number, ids: number[]): Promis
 
 // The bulk bar's Deny Selected, with one message for every student.
 export const denyClubRequests = async (clubId: number, ids: number[], message: string): Promise<ClubBulkResult> => {
+  await assertClubAccess(clubId, { permission: "review_requests" });
   const requestIds = cleanIds(ids);
   if (requestIds.length === 0) return { success: false, error: "Select at least one request." };
   if (requestIds.length > MAX_BULK) return { success: false, error: `Select ${MAX_BULK} requests or fewer.` };
@@ -252,6 +259,7 @@ export const restoreClubRequests = async (
   snapshots: ClubRequestSnapshot[],
   reviewedStatus: "Approved" | "Denied",
 ): Promise<ClubBulkResult> => {
+  await assertClubAccess(clubId, { permission: "review_requests" });
   const valid = (Array.isArray(snapshots) ? snapshots : []).filter(
     (s) => Number.isInteger(s?.id) && s.id > 0 && PENDING_STATUSES.includes(s.status),
   );
@@ -299,6 +307,7 @@ export const updateClubRequest = async (
   requestId: number,
   input: ClubRequestEdit,
 ): Promise<ClubRequestResult> => {
+  await assertClubAccess(clubId, { permission: "review_requests" });
   // Validate
   const problem = hoursError(String(input.hours)) ?? dateError(input.isoDate, schoolToday());
   if (problem) return { success: false, error: problem };
@@ -346,6 +355,7 @@ export const addClubHours = async (
   clubId: number,
   input: ManualHoursInput,
 ): Promise<{ success: true; requestId: number } | { success: false; error: string }> => {
+  await assertClubAccess(clubId, { permission: "review_requests" });
   const opportunityName = String(input.opportunityName ?? "").trim().replace(/\s+/g, " ");
   const hours = String(input.hours ?? "").trim();
 
@@ -408,6 +418,7 @@ export const addClubHours = async (
 //--------------------------------------------------------------------------------------//
 
 export const deleteClubRequest = async (clubId: number, requestId: number): Promise<ClubRequestResult> => {
+  await assertClubAccess(clubId, { permission: "review_requests" });
   const deleted = await db
     .delete(loggedHours)
     .where(isClubRequest(clubId, requestId))
@@ -430,6 +441,7 @@ export const deleteClubRequest = async (clubId: number, requestId: number): Prom
 // request waiting in this club, even when they were already emailed today.
 // TODO: remove the Send Email Now button and this action before launch.
 export const sendCoordinatorEmailsNow = async (clubId: number): Promise<ClubBulkResult> => {
+  await assertClubAccess(clubId, { staffOnly: true });
   if (!Number.isInteger(clubId)) return { success: false, error: "Club not found." };
 
   const report = await sendCoordinatorEmails({ clubId, force: true });

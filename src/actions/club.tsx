@@ -5,6 +5,7 @@
 import { db } from "@/db";
 import { clubData } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
+import { assertClubAccess } from "@/lib/auth/guards";
 
 export type ClubConfig = {
   clubId: number;
@@ -18,6 +19,7 @@ export type ClubConfig = {
 
 // Read
 export const getClubConfigById = async (clubId: number): Promise<ClubConfig | null> => {
+  await assertClubAccess(clubId);
   const club = await db
     .select()
     .from(clubData)
@@ -48,6 +50,7 @@ export const updateClubConfigById = async (
     clubLogoFileId: string | null;
   },
 ) => {
+  await assertClubAccess(clubId, { permission: "edit_config" });
   const clubName = data.clubName.trim().replace(/\s+/g, " ");
   if (!clubName) {
     return { success: false, error: "Club name is required." };

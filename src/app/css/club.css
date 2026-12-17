@@ -1880,3 +1880,85 @@
   padding: 0;
   list-style: none;
 }
+
+/* Exec And Roles permissions: one row per area (borderless, 2px dividers), opened to a switch per permission */
+.club-roles-areas {
+  display: flex;
+  flex-direction: column;
+}
+
+.club-roles-area {
+  border-bottom: var(--border-cell) solid var(--secondarySilver);
+}
+
+.club-roles-area-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 4px;
+}
+
+.club-roles-area-toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.club-roles-area-toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.club-roles-area-toggle .bi {
+  color: var(--primaryBlue);
+}
+
+.club-roles-area-name {
+  font-weight: var(--fw-bold);
+  color: var(--primaryBlue);
+}
+
+.club-roles-perms {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 4px var(--space-4) 30px;
+}
+
+.club-roles-perm {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: var(--space-2) 0;
+}
+
+.club-roles-perm-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.club-roles-perm-name {
+  font-weight: var(--fw-semibold);
+  font-size: 14.5px;
+  color: var(--textBlack);
+}
+
+/* An area with one permission: its switch sits on the area's row (no dropdown), the name lined up
+   with the other areas' names past their chevrons */
+.club-roles-area-single {
+  flex: 1;
+  min-width: 0;
+  padding-left: 26px;
+}
+
+.club-roles-area-single .club-muted-line {
+  margin-top: 2px;
+}

@@ -16,6 +16,7 @@ import { schoolToday } from "@/lib/schoolDate";
 import { checkCurrentStudents } from "@/lib/ssot";
 import { emailLogSubmitted } from "@/lib/studentEmails";
 import { cleanLoggedHours, validateLoggedHours, type LoggedHoursFields } from "@/lib/validateLoggedHours";
+import { assertUser } from "@/lib/auth/guards";
 
 export type LogHoursCategory = {
   categoryId: number;
@@ -95,16 +96,19 @@ export const getLogHoursClubs = async (): Promise<LogHoursClub[]> => {
 export const getGoalProgress = async (): Promise<ClubGoalProgress[]> => getGoalProgressFor(await getMyStudentId());
 
 // Goal Progress for any student, for staff and admin Look Up Students.
-// TODO: check the session is staff or admin once auth is added
-export const getStudentGoalProgress = async (studentId: number): Promise<ClubGoalProgress[]> =>
-  getGoalProgressFor(studentId, { includeInactive: true });
+export const getStudentGoalProgress = async (studentId: number): Promise<ClubGoalProgress[]> => {
+  await assertUser("staff", "admin");
+  return getGoalProgressFor(studentId, { includeInactive: true });
+};
 
 // The student's requests, newest first.
 export const getMyRequests = async (): Promise<MyRequest[]> => getRequestsFor(await getMyStudentId());
 
 // Every request a student logged, in any club, for staff and admin Look Up Students.
-// TODO: check the session is staff or admin once auth is added
-export const getStudentRequests = async (studentId: number): Promise<MyRequest[]> => getRequestsFor(studentId);
+export const getStudentRequests = async (studentId: number): Promise<MyRequest[]> => {
+  await assertUser("staff", "admin");
+  return getRequestsFor(studentId);
+};
 
 const getRequestsFor = async (studentId: number): Promise<MyRequest[]> => {
   const rows = await db

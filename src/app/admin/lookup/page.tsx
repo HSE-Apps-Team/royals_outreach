@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import StudentLookupView from "@/app/components/studentLookupView";
 import { getStudentIndex } from "@/actions/studentLookup";
 import { schoolToday } from "@/lib/schoolDate";
+import { requireUser } from "@/lib/auth/guards";
 
 export default function AdminLookupPage() {
   return (
@@ -15,8 +16,9 @@ export default function AdminLookupPage() {
 }
 
 async function AdminLookupLoader() {
-  // TODO: reading the session makes this request-time once auth is added
+  // Reads the signed-in user, so this renders at request time
   await connection();
+  await requireUser("admin");
   const students = await getStudentIndex();
 
   return (

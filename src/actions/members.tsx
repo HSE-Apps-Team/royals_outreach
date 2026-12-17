@@ -21,8 +21,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { after } from "next/server";
 import { emailAddedToClub } from "@/lib/studentEmails";
-import { CURRENT_CLUB_ROLE, type ClubRole } from "@/lib/canSee";
-import { getCurrentUser } from "@/lib/auth/currentUser";
+import { assertClubAccess } from "@/lib/auth/guards";
 import { STUDENT_EMAIL_DOMAIN, isStudentEmail } from "@/lib/studentEmail";
 import {
   addStudentManually,
@@ -152,18 +151,11 @@ export type StudentListInfo = {
 //                                   Other Functions                                    //
 //--------------------------------------------------------------------------------------//
 
-// TODO: the club role comes from the RBAC once it is added. The only place the acting person's
-// club role and email are looked up for student list changes; the email is the signed-in user's.
-const getCurrentActor = async (): Promise<{ role: ClubRole; email: string } | null> => {
-  const user = await getCurrentUser();
-  return user ? { role: CURRENT_CLUB_ROLE, email: user.email } : null;
-};
-
-// Staff sponsors and admins may add students to the student list and reactivate them.
-// Returns the email to record as changed_by, or null for anyone else (club execs).
-const studentListEditor = async (): Promise<string | null> => {
-  const actor = await getCurrentActor();
-  return actor && (actor.role === "Staff" || actor.role === "Admin") ? actor.email : null;
+// Staff sponsors and admins of this club may add students to the student list and reactivate
+// them. Returns the email to record as changed_by, or null for anyone else (club execs).
+const studentListEditor = async (clubId: number): Promise<string | null> => {
+  const { user, access } = await assertClubAccess(clubId, { permission: "manage_members" });
+  return access === "Staff" || access === "Admin" ? user.email : null;
 };
 
 const NOT_ALLOWED = "Only a staff sponsor or admin can change the student list. Ask a staff sponsor to add this student.";
@@ -285,6 +277,7 @@ const parseStudentId = (value: unknown): number => {
 // Memberships come from Outreach and names from the student list. Members who left school stay
 // listed (flagged leftSchool); members missing from the list read "Unknown Student".
 export const getClubMembers = async (clubId: number): Promise<ClubMember[]> => {
+  await assertClubAccess(clubId, { section: ["members", "groups", "requests", "lookup", "roles"] });
   const [memberships, groups] = await Promise.all([
     db
       .select({
@@ -350,6 +343,7 @@ export const getClubMembers = async (clubId: number): Promise<ClubMember[]> => {
 };
 
 export const getClubGroups = async (clubId: number): Promise<ClubGroup[]> => {
+  await assertClubAccess(clubId, { section: ["members", "groups"] });
   const groups = await db
     .select({ groupId: clubMemberGroups.groupId, groupName: clubMemberGroups.groupName })
     .from(clubMemberGroups)
@@ -359,8 +353,8 @@ export const getClubGroups = async (clubId: number): Promise<ClubGroup[]> => {
 };
 
 // What the add students dialog needs to word its questions about the student list.
-export const getStudentListInfo = async (): Promise<StudentListInfo> => {
-  const [editor, upload] = await Promise.all([studentListEditor(), getLatestRosterUpload()]);
+export const getStudentListInfo = async (clubId: number): Promise<StudentListInfo> => {
+  const [editor, upload] = await Promise.all([studentListEditor(clubId), getLatestRosterUpload()]);
   return {
     canAddStudents: editor !== null,
     uploadedOn: upload
@@ -377,6 +371,7 @@ export const getStudentListInfo = async (): Promise<StudentListInfo> => {
 // Search-as-you-type for adding one student: the whole student list, students who left school
 // included (they can be reactivated). Needs at least 2 characters.
 export const searchStudentList = async (clubId: number, query: string): Promise<StudentSearchResult[]> => {
+  await assertClubAccess(clubId, { permission: "manage_members" });
   if (clean(query).length < 2) return [];
 
   const students = await searchStudents(query);
@@ -406,6 +401,7 @@ export const searchStudentList = async (clubId: number, query: string): Promise<
 // back in `review` for a decision (addNewStudentToClub / reactivateStudentForClub). The student
 // list's record always wins over typed names and emails.
 export const addStudentsToClub = async (clubId: number, students: IncomingStudent[]): Promise<AddStudentsResult> => {
+  await assertClubAccess(clubId, { permission: "manage_members" });
   const result = emptyResult();
 
   // Read each row's ID and email. Rows with only a name are matched by name below.
@@ -558,8 +554,8 @@ export const addStudentsToClub = async (clubId: number, students: IncomingStuden
 // Checks the new student form before the confirm screen: the same rules as the student list,
 // plus an ID or email that is already taken. sameName lists students on the list with the same
 // name, in case the new student is one of them.
-export const checkNewStudent = async (input: NewStudentForm): Promise<CheckNewStudentResult> => {
-  if ((await studentListEditor()) === null) return { ok: false, errors: [NOT_ALLOWED] };
+export const checkNewStudent = async (clubId: number, input: NewStudentForm): Promise<CheckNewStudentResult> => {
+  if ((await studentListEditor(clubId)) === null) return { ok: false, errors: [NOT_ALLOWED] };
 
   const checked = validateNewStudent(input);
   if (!checked.ok) return { ok: false, errors: checked.errors };
@@ -589,7 +585,7 @@ export const checkNewStudent = async (input: NewStudentForm): Promise<CheckNewSt
 // Adds a student the student list missed (staff and admins only), then adds them to the club.
 // The student is on the list right away; admins review manual adds later in the Admin App.
 export const addNewStudentToClub = async (clubId: number, input: NewStudentForm): Promise<AddStudentsResult> => {
-  const changedBy = await studentListEditor();
+  const changedBy = await studentListEditor(clubId);
   if (changedBy === null) return { ...emptyResult(), errors: [NOT_ALLOWED] };
 
   const added = await addStudentManually(input, changedBy);
@@ -607,7 +603,7 @@ export const addNewStudentToClub = async (clubId: number, input: NewStudentForm)
 // Puts a student who left school back on the student list (staff and admins only), then adds
 // them to the club.
 export const reactivateStudentForClub = async (clubId: number, studentId: number): Promise<AddStudentsResult> => {
-  const changedBy = await studentListEditor();
+  const changedBy = await studentListEditor(clubId);
   if (changedBy === null) return { ...emptyResult(), errors: [NOT_ALLOWED] };
 
   const reactivated = await reactivateStudent(studentId, changedBy);
@@ -628,6 +624,7 @@ export const setMembersActive = async (
   studentIds: number[],
   active: boolean,
 ): Promise<{ success: boolean; count: number; error?: string }> => {
+  await assertClubAccess(clubId, { permission: "manage_members" });
   const ids = toIds(studentIds);
   if (ids.length === 0) return { success: true, count: 0 };
 
@@ -662,6 +659,7 @@ export const addMembersToGroup = async (
   studentIds: number[],
   groupId: number,
 ): Promise<{ success: boolean; count: number; error?: string }> => {
+  await assertClubAccess(clubId, { section: ["members", "groups"] });
   const ids = toIds(studentIds);
   if (ids.length === 0) return { success: true, count: 0 };
 
@@ -692,6 +690,7 @@ export const removeMembersFromGroup = async (
   studentIds: number[],
   groupId: number | null,
 ): Promise<{ success: boolean; count: number; error?: string }> => {
+  await assertClubAccess(clubId, { section: ["members", "groups"] });
   const ids = toIds(studentIds);
   if (ids.length === 0) return { success: true, count: 0 };
   if (groupId !== null && !(await groupInClub(clubId, groupId))) {
@@ -718,6 +717,7 @@ export const removeMembersFromGroup = async (
 // Removes the membership and everything the students have in this club: group, roles,
 // logged and additional hours, opportunity sign ups and event attendance. The student record stays.
 export const removeMembersAndHistory = async (clubId: number, studentIds: number[]) => {
+  await assertClubAccess(clubId, { permission: "manage_members" });
   const ids = toIds(studentIds);
   if (ids.length === 0) return { success: true, count: 0 };
 

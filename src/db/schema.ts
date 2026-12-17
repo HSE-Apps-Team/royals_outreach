@@ -99,13 +99,19 @@ export const studentClubGroupAssignment = pgTable("student_club_group_assignment
 //  ROLES & PERMISSIONS
 // ============================================================
 
+// Club exec roles. Staff build roles on the club's Exec And Roles page; each role has permissions
+// (keys from src/lib/clubPermissions.ts) and a student with a role is a club exec
+// (student_club_membership.is_exec is kept in step). Execs see the panel sections their role allows.
+
 // ---------------- permissions_list ----------------
 export const permissionsList = pgTable("permissions_list", {
   permissionId:       integer("permission_id").primaryKey().generatedAlwaysAsIdentity(),
   permissionKey:      text("permission_key"),
   description:        text("description"),
   permissionCategory: text("permission_category"),
-});
+}, (t) => ({
+  permissionKeyUnique: uniqueIndex("permissions_list_permission_key_unique").on(t.permissionKey),
+}));
 
 // ---------------- role_data ----------------
 export const roleData = pgTable("role_data", {
@@ -127,7 +133,10 @@ export const studentRoleAssignment = pgTable("student_role_assignment", {
   studentId: integer("student_id"),
   clubId:    integer("club_id").references(() => clubData.clubId),
   roleId:    integer("role_id").references(() => roleData.roleId),
-});
+}, (t) => ({
+  // One exec role per student per club
+  clubStudentUnique: uniqueIndex("student_role_assignment_club_student_unique").on(t.clubId, t.studentId),
+}));
 
 // ============================================================
 //  HOURS

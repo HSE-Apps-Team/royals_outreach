@@ -19,6 +19,7 @@ import { getMyStudentId } from "@/lib/auth/currentUser";
 import { schoolToday } from "@/lib/schoolDate";
 import { normalizeId, scannedStudentId } from "@/lib/scannerIds";
 import { checkCurrentStudents, getActiveStudentIds, getStudentsByIds, searchStudentsAmong } from "@/lib/ssot";
+import { assertClubAccess, assertUser } from "@/lib/auth/guards";
 
 export type AttendanceStatus = "Present" | "Late" | "Excused" | "Absent";
 
@@ -411,6 +412,7 @@ const cleanEventInput = (input: ClubEventInput) => {
 // Every event in the club with its times, groups and attendance counts. The page splits them
 // into Upcoming (today and later) and Past.
 export const getClubEvents = async (clubId: number): Promise<ClubEventSummary[]> => {
+  await assertClubAccess(clubId, { section: "events" });
   const events = await db
     .select()
     .from(clubEvents)
@@ -455,6 +457,7 @@ export const getClubEvents = async (clubId: number): Promise<ClubEventSummary[]>
 // One event and its roster: every active member of its groups, plus anyone with an attendance
 // row (walk ins, and students who left a group after they were marked).
 export const getClubEvent = async (clubId: number, eventId: number): Promise<ClubEventDetail | null> => {
+  await assertClubAccess(clubId, { section: "events" });
   if (!isId(eventId)) return null;
 
   const [event] = await db.select().from(clubEvents).where(isClubEvent(clubId, eventId));
@@ -487,6 +490,7 @@ export const getClubEvent = async (clubId: number, eventId: number): Promise<Clu
 // The club's groups with how many active members each has, for the Assigned Groups checkboxes.
 // Members who left school are not counted, since they are no longer expected at events.
 export const getEventGroupOptions = async (clubId: number): Promise<EventGroupOption[]> => {
+  await assertClubAccess(clubId, { section: "events" });
   const rows = await db
     .select({
       groupId: clubMemberGroups.groupId,
@@ -518,6 +522,7 @@ export const getEventGroupOptions = async (clubId: number): Promise<EventGroupOp
 
 // The Events badge in the club panel side nav.
 export const getClubEventsTodayCount = async (clubId: number): Promise<number> => {
+  await assertClubAccess(clubId, { section: "events" });
   const [row] = await db
     .select({ today: count() })
     .from(clubEvents)
@@ -534,6 +539,7 @@ export const lookupCheckIn = async (
   eventId: number,
   lookup: { query: string } | { scannedId: string },
 ): Promise<CheckInLookup> => {
+  await assertClubAccess(clubId, { permission: "take_attendance" });
   const [event] = await db.select({ eventId: clubEvents.eventId }).from(clubEvents).where(isClubEvent(clubId, eventId));
   if (!event) return { success: false, error: EVENT_NOT_FOUND };
 
@@ -589,8 +595,8 @@ export const getMyEvents = async ({ includeRollCall = false } = {}): Promise<MyE
 
 // Any student's events, for the school-wide Look Up Students, with their Royal Roll Call events
 // merged in.
-// TODO: check the session is staff or admin once auth is added
 export const getStudentEvents = async (studentId: number): Promise<MyEvent[]> => {
+  await assertUser("staff", "admin");
   const [own, rollCall] = await Promise.all([getEventsFor(studentId), getRollCallEventsFor(studentId)]);
   return mergeByDate(own, rollCall);
 };
@@ -712,6 +718,7 @@ export const getMyEventsTodayCount = async (): Promise<number> => {
 // Creates or updates an event with its times and groups. Times keep their ids when edited, so
 // attendance stays linked to the time each student came to.
 export const saveClubEvent = async (clubId: number, input: ClubEventInput): Promise<SaveEventResult> => {
+  await assertClubAccess(clubId, { permission: "manage_events" });
   // Validate
   const cleaned = cleanEventInput(input);
   if (typeof cleaned === "string") return { success: false, error: cleaned };
@@ -813,6 +820,7 @@ export const createClubEvents = async (
   input: Omit<ClubEventInput, "eventId" | "date">,
   dates: string[],
 ): Promise<CreateEventsResult> => {
+  await assertClubAccess(clubId, { permission: "manage_events" });
   // Validate
   const uniqueDates = [...new Set((Array.isArray(dates) ? dates : []).map(clean))].sort();
   if (uniqueDates.length === 0) return { success: false, error: "Pick at least one date." };
@@ -877,6 +885,7 @@ export const markAttendance = async (
   studentId: number,
   input: MarkAttendanceInput,
 ): Promise<MarkAttendanceResult> => {
+  await assertClubAccess(clubId, { permission: "take_attendance" });
   // Validate
   if (!STATUSES.includes(input?.status)) return { success: false, error: "Choose a status." };
   if (!METHODS.includes(input?.method)) return { success: false, error: "Choose how they checked in." };
@@ -948,6 +957,7 @@ export const markAttendance = async (
 
 // Clicking the selected status again unmarks the student.
 export const clearAttendance = async (clubId: number, eventId: number, studentId: number): Promise<EventResult> => {
+  await assertClubAccess(clubId, { permission: "take_attendance" });
   if (!isId(eventId) || !isId(studentId)) return { success: false, error: EVENT_NOT_FOUND };
 
   await db
@@ -966,6 +976,7 @@ export const clearAttendance = async (clubId: number, eventId: number, studentId
 
 // Marks every assigned student who has no status yet as Absent.
 export const markRestAbsent = async (clubId: number, eventId: number): Promise<MarkRestAbsentResult> => {
+  await assertClubAccess(clubId, { permission: "take_attendance" });
   if (!isId(eventId)) return { success: false, error: EVENT_NOT_FOUND };
 
   const [[event], assignedFor, rows] = await Promise.all([
@@ -999,6 +1010,7 @@ export const markRestAbsent = async (clubId: number, eventId: number): Promise<M
 
 // Its times, groups and attendance go with it.
 export const deleteClubEvent = async (clubId: number, eventId: number): Promise<EventResult> => {
+  await assertClubAccess(clubId, { permission: "manage_events" });
   if (!isId(eventId)) return { success: false, error: EVENT_NOT_FOUND };
 
   const deleted = await db

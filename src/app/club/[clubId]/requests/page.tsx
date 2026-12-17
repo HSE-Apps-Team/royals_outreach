@@ -9,6 +9,7 @@ import { getClubCategories } from "@/actions/categories";
 import { getClubMembers } from "@/actions/members";
 import { getClubRequests } from "@/actions/clubRequests";
 import { schoolToday } from "@/lib/schoolDate";
+import { requireClubPermit } from "@/lib/auth/guards";
 
 export default function HourRequestsPage({ params }: PageProps<"/club/[clubId]/requests">) {
   return (
@@ -22,6 +23,7 @@ async function HourRequestsLoader({ params }: { params: Promise<{ clubId: string
   await connection();
   const clubId = Number((await params).clubId);
   if (!Number.isInteger(clubId)) notFound();
+  const { access } = await requireClubPermit(clubId, "requests");
 
   const [club, requests, categories, members] = await Promise.all([
     getClubConfigById(clubId),
@@ -39,6 +41,7 @@ async function HourRequestsLoader({ params }: { params: Promise<{ clubId: string
       categories={categories}
       members={members.filter((m) => m.isActive && !m.leftSchool && !m.unknownStudent)}
       today={schoolToday()}
+      isStaff={access !== "Student"}
     />
   );
 }
