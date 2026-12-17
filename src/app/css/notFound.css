@@ -1,0 +1,71 @@
+/* 404 pages: src/app/not-found.tsx (inside the sign-in frame) and the club panel's not-found. */
+
+.not-found-code {
+  margin: 0 0 0.25rem;
+  font-size: clamp(4.5rem, 12vw, 6.5rem);
+  font-weight: var(--fw-bold);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--primaryBlue);
+}
+
+.not-found-code span {
+  color: var(--primaryRed);
+}
+
+.not-found-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.not-found-btn {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.75rem 1.25rem;
+  border: 1.5px solid var(--primaryBlue);
+  border-radius: 10px;
+  font-family: var(--font-sans);
+  font-weight: var(--fw-semibold);
+  font-size: 0.98rem;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.not-found-btn-primary {
+  background: var(--primaryBlue);
+  color: var(--white);
+}
+
+.not-found-btn-primary:hover {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--white);
+}
+
+.not-found-btn-line {
+  background: var(--white);
+  color: var(--primaryBlue);
+}
+
+.not-found-btn-line:hover {
+  background: var(--blueHover);
+  color: var(--primaryBlue);
+}
+
+.not-found-btn:focus-visible {
+  outline: 3px solid var(--blueTintBorder);
+  outline-offset: 2px;
+}
+
+/* Inside the club panel the empty state is centered, so are the buttons */
+.not-found-panel .not-found-links {
+  justify-content: center;
+}
+
+.not-found-panel .not-found-btn {
+  flex: 0 1 auto;
+}
