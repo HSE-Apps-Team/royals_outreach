@@ -149,6 +149,27 @@
 
 /* Counter filters */
 
+.attendance-stats-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.attendance-stats-hint {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 12px;
+  border: var(--border-hair) solid var(--blueTintBorder);
+  border-radius: var(--radius-pill);
+  background: var(--blueTint);
+  font-size: 12.5px;
+  font-weight: var(--fw-semibold);
+  color: var(--primaryBlue);
+}
+
 .attendance-stats {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
