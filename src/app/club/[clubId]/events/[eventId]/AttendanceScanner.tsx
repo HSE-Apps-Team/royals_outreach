@@ -44,6 +44,11 @@ const SAME_CARD_COOLDOWN_MS = 3000;
 // Two matching Code 39 reads must land within this window to count.
 const CODE_39_CONFIRM_WINDOW_MS = 2500;
 
+// Student IDs are 6 digits (sometimes 5 if a leading zero was dropped). A tilted or partly
+// covered card can give a Code 39 read of just a digit or two, which would pop up
+// "not on the student list". Ignore all-digit Code 39 reads shorter than this.
+const MIN_CODE_39_DIGITS = 5;
+
 const RECENT_COUNT = 8;
 
 // The zoom the exec last picked on this device, so it does not have to be set again each event.
@@ -254,6 +259,7 @@ export default function AttendanceScanner({
     const now = Date.now();
     const lastScan = lastScanRef.current;
     if (lastScan.id === scannedId && now - lastScan.time < SAME_CARD_COOLDOWN_MS) return;
+    if (isCode39 && /^\d+$/.test(scannedId) && scannedId.length < MIN_CODE_39_DIGITS) return;
     if (isCode39 && !isConfirmedCode39Read(scannedId, now)) return;
     lastScanRef.current = { id: scannedId, time: now };
 
