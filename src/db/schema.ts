@@ -232,7 +232,7 @@ export const clubEventTimes = pgTable("club_event_times", {
   label:     text("label"),
   startTime: time("start_time").notNull(),
   endTime:   time("end_time").notNull(),
-  location:  text("location").notNull(),
+  location:  text("location"),
   sortOrder: integer("sort_order").notNull().default(0),
 }, (t) => ({
   endAfterStart: check("club_event_times_end_after_start", sql`${t.endTime} > ${t.startTime}`),

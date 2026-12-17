@@ -31,6 +31,7 @@ export type ClubEventTime = {
   /** 24-hour "HH:MM". */
   startTime: string;
   endTime: string;
+  /** "" when the time has no location. */
   location: string;
 };
 
@@ -195,7 +196,7 @@ const toTime = (t: typeof clubEventTimes.$inferSelect): ClubEventTime => ({
   label: t.label ?? "",
   startTime: hhmm(t.startTime),
   endTime: hhmm(t.endTime),
-  location: t.location,
+  location: t.location ?? "",
 });
 
 const toAttendance = (row: typeof clubEventAttendance.$inferSelect): EventAttendance => ({
@@ -376,7 +377,6 @@ const cleanEventInput = (input: ClubEventInput) => {
     if (!isClockTime(t.startTime)) return `${which} needs a start time.`;
     if (!isClockTime(t.endTime)) return `${which} needs an end time.`;
     if (t.endTime <= t.startTime) return `${which} has to end after it starts.`;
-    if (!t.location) return `${which} needs a location.`;
     if (t.location.length > MAX_LOCATION) return `Keep each location under ${MAX_LOCATION} characters.`;
     if (t.label.length > MAX_LABEL) return `Keep each time label under ${MAX_LABEL} characters.`;
   }
@@ -698,7 +698,7 @@ export const saveClubEvent = async (clubId: number, input: ClubEventInput): Prom
       label: t.label || null,
       startTime: t.startTime,
       endTime: t.endTime,
-      location: t.location,
+      location: t.location || null,
       sortOrder,
     }));
 
@@ -798,7 +798,7 @@ export const createClubEvents = async (
             label: t.label || null,
             startTime: t.startTime,
             endTime: t.endTime,
-            location: t.location,
+            location: t.location || null,
             sortOrder,
           })),
         ),

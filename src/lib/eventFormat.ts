@@ -34,9 +34,10 @@ export function eventLongDate(iso: string): string {
   return date ? `${weekday(iso)}, ${date}` : "";
 }
 
-// "7:15 AM to 7:45 AM · Room C120" (the label is shown separately, in bold)
+// "7:15 AM to 7:45 AM · Room C120", or just the range when there is no location (the label is shown separately, in bold)
 export function eventTimeLine(time: ClubEventTime): string {
-  return `${formatTimeRange(time.startTime, time.endTime)} · ${time.location}`;
+  const range = formatTimeRange(time.startTime, time.endTime);
+  return time.location ? `${range} · ${time.location}` : range;
 }
 
 // What a time is called in pickers and check in details: its label, or "Time 2"

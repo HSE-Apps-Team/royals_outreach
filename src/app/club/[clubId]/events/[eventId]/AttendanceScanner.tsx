@@ -133,7 +133,7 @@ export default function AttendanceScanner({
   const sessionName = multi
     ? eventTimeOption(event.times, timeIndex)
     : event.times[0]
-      ? `${formatTime(event.times[0].startTime)} · ${event.times[0].location}`
+      ? [formatTime(event.times[0].startTime), event.times[0].location].filter(Boolean).join(" · ")
       : "";
   const popupOpen = covered || notFound !== null;
 
