@@ -14,7 +14,9 @@ import { useDialogFocus } from "./dialogFocus";
 import "@/app/css/eventAttendance.css";
 import {
   FACING_MODE_CHOICES,
+  defaultZoom,
   listCameras,
+  preloadBarcodeDecoder,
   startBarcodeCamera,
   type BarcodeCamera,
   type CameraChoice,
@@ -43,6 +45,29 @@ const SAME_CARD_COOLDOWN_MS = 3000;
 const CODE_39_CONFIRM_WINDOW_MS = 2500;
 
 const RECENT_COUNT = 8;
+
+// The zoom the exec last picked on this device, so it does not have to be set again each event.
+const ZOOM_STORAGE_KEY = "attendanceScannerZoom";
+
+function savedZoom() {
+  try {
+    const saved = Number(window.localStorage.getItem(ZOOM_STORAGE_KEY));
+    return saved > 0 ? saved : defaultZoom();
+  } catch {
+    return defaultZoom();
+  }
+}
+
+function saveZoom(level: number) {
+  try {
+    window.localStorage.setItem(ZOOM_STORAGE_KEY, String(level));
+  } catch {
+    // Private browsing can block storage; the zoom just is not remembered.
+  }
+}
+
+// "1×", "1.5×"
+const zoomLabel = (level: number) => `${level}×`;
 
 type Tone = "success" | "late" | "warning" | "info" | "danger";
 
@@ -117,6 +142,9 @@ export default function AttendanceScanner({
   const [recent, setRecent] = useState<RecentScan[]>([]);
   const [notFound, setNotFound] = useState<{ scannedId: string; reason: ScanMissReason } | null>(null);
   const [isSecure, setIsSecure] = useState(true);
+  // Zoom buttons, shown only when the camera can zoom.
+  const [zoomLevels, setZoomLevels] = useState<number[]>([]);
+  const [zoom, setZoom] = useState(1);
 
   const cameraRef = useRef<BarcodeCamera | null>(null); // controls returned by startBarcodeCamera
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -139,10 +167,12 @@ export default function AttendanceScanner({
 
   useDialogFocus(panelRef, { active: !popupOpen, onEscape: onClose });
 
-  // window is only read after mount, so the first render matches the server
+  // window is only read after mount, so the first render matches the server.
+  // The barcode decoder starts downloading now, so it is ready by the time the camera starts.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsSecure(window.isSecureContext);
+    preloadBarcodeDecoder();
   }, []);
 
   const showStatus = (tone: Tone, icon: string, text: string) => {
@@ -308,6 +338,16 @@ export default function AttendanceScanner({
     cameraRef.current?.stop();
     cameraRef.current = null;
     setIsScanning(false);
+    setZoomLevels([]);
+  };
+
+  const handleZoom = async (level: number) => {
+    const camera = cameraRef.current;
+    if (!camera) return;
+    setZoom(level); // show the choice right away; the camera takes a moment
+    saveZoom(level);
+    const actual = await camera.setZoom(level);
+    if (cameraRef.current === camera) setZoom(actual);
   };
 
   const startScanner = async (choice: CameraChoice = cameraChoice) => {
@@ -320,9 +360,12 @@ export default function AttendanceScanner({
       cameraRef.current = await startBarcodeCamera({
         videoElement: videoRef.current!,
         cameraChoice: choice,
+        zoom: savedZoom(),
         onDecode: (text, isCode39) => handleScanRef.current(text, isCode39),
       });
       if (popupOpen || busyRef.current) cameraRef.current.setPaused(true);
+      setZoomLevels(cameraRef.current.zoomLevels);
+      setZoom(cameraRef.current.zoom);
       setIsScanning(true);
       showStatus("info", "camera-video-fill", "Camera on. Hold a student ID up to the camera.");
       // Camera names are only available after permission is granted.
@@ -427,6 +470,22 @@ export default function AttendanceScanner({
               />
               {isScanning ? (
                 <>
+                  {zoomLevels.length > 0 && (
+                    <div className="attendance-scanner-zoom" role="group" aria-label="Camera zoom">
+                      {zoomLevels.map((level) => (
+                        <button
+                          key={level}
+                          type="button"
+                          className="attendance-scanner-zoom-button"
+                          aria-pressed={closestZoom(zoomLevels, zoom) === level}
+                          aria-label={`Zoom ${zoomLabel(level)}`}
+                          onClick={() => handleZoom(level)}
+                        >
+                          {zoomLabel(level)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <div className="attendance-scanner-hint">
                     {popupOpen ? "Paused while you answer the popup" : "Scanning · Hold the barcode anywhere in view"}
                   </div>
@@ -515,7 +574,9 @@ export default function AttendanceScanner({
         {/* Footer */}
         <p className="attendance-scanner-foot">
           Reads the Code 39 and Code 128 barcodes on HSE student IDs. The card can be tilted, sideways or upside down.
-          If it will not read, move it a little closer or farther until the bars look sharp.
+          If it will not read, move it a little closer or farther until the bars look sharp. On a phone, zoom in and hold
+          the card farther away. If a shine or glare covers
+          the bars, tilt the card slightly away from the light.
         </p>
       </div>
 
@@ -529,6 +590,11 @@ export default function AttendanceScanner({
       )}
     </div>
   );
+}
+
+// The zoom button to highlight: the level nearest the camera's actual zoom.
+function closestZoom(levels: number[], zoom: number) {
+  return levels.reduce((best, level) => (Math.abs(level - zoom) < Math.abs(best - zoom) ? level : best));
 }
 
 // The scanner status line after "ID 123456", for each reason a scan cannot be checked in.

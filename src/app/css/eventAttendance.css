@@ -675,6 +675,42 @@
   text-shadow: 0 1px 3px var(--navy);
 }
 
+/* Zoom buttons, like a phone camera app's 1x / 2x */
+.attendance-scanner-zoom {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 45%);
+}
+
+.attendance-scanner-zoom-button {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: var(--fw-semibold);
+  color: var(--white);
+  cursor: pointer;
+}
+
+.attendance-scanner-zoom-button[aria-pressed="true"] {
+  background: var(--white);
+  color: var(--navy);
+}
+
+.attendance-scanner-zoom-button:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 2px;
+}
+
 /* Full-frame flash on each scan */
 .attendance-scanner-flash {
   position: absolute;
