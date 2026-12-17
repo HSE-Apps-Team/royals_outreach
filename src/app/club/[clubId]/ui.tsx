@@ -28,7 +28,7 @@ type ClubOverviewUIProps = {
 };
 
 // Quick Actions in mockup order.
-// TODO: Opportunities and Export are not built yet, so those two buttons 404 for now
+// TODO: Opportunities is not built yet, so Create Opportunity 404s for now
 // `permission`: a club exec also needs this one (seeing the section isn't enough)
 const QUICK_ACTIONS: { label: string; icon: string; section: ClubSection; permission?: PermissionKey }[] = [
   { label: "Review Requests", icon: "inbox", section: "requests" },

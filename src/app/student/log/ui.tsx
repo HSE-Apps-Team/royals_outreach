@@ -12,7 +12,10 @@ import SaveButton from "@/app/components/saveButton";
 import DetailList, { type DetailItem } from "@/app/components/detailList";
 import Badge from "@/app/components/badge";
 import EmptyState from "@/app/components/emptyState";
-import { STATUS_TONE, type HourRequestStatus } from "@/app/components/requestRow";
+import {
+  STATUS_TONE,
+  type HourRequestStatus,
+} from "@/app/components/requestRow";
 import "@/app/css/student.css";
 import { useToast } from "@/app/context/ToastContext";
 import { formatDate } from "@/lib/formatDate";
@@ -24,7 +27,11 @@ import {
   type LoggedHoursFields,
 } from "@/lib/validateLoggedHours";
 
-import { logHours, type LogHoursCategory, type LogHoursClub } from "@/actions/hours";
+import {
+  logHours,
+  type LogHoursCategory,
+  type LogHoursClub,
+} from "@/actions/hours";
 
 type LogHoursUIProps = {
   clubs: LogHoursClub[];
@@ -32,7 +39,11 @@ type LogHoursUIProps = {
   today: string;
 };
 
-type Submitted = { status: HourRequestStatus; line: string; emailNote: string | null };
+type Submitted = {
+  status: HourRequestStatus;
+  line: string;
+  emailNote: string | null;
+};
 
 const STEPS = [
   { title: "Club And Category", icon: "list-check" },
@@ -52,12 +63,15 @@ const emptyFields = (today: string): LoggedHoursFields => ({
 
 const categoryHint = (category: LogHoursCategory | undefined) => {
   if (!category) return undefined;
-  const { categoryName, needsEmailVerification, needsClubConfirmation } = category;
+  const { categoryName, needsEmailVerification, needsClubConfirmation } =
+    category;
   if (needsEmailVerification && needsClubConfirmation) {
     return `${categoryName} hours need coordinator email verification, then your club reviews them.`;
   }
-  if (needsEmailVerification) return `${categoryName} hours need coordinator email verification.`;
-  if (needsClubConfirmation) return "No coordinator verification needed. Your club reviews this request.";
+  if (needsEmailVerification)
+    return `${categoryName} hours need coordinator email verification.`;
+  if (needsClubConfirmation)
+    return "No coordinator verification needed. Your club reviews this request.";
   return "No verification needed. These hours count as soon as you submit.";
 };
 
@@ -66,7 +80,9 @@ export default function LogHoursUI({ clubs, today }: LogHoursUIProps) {
 
   const [step, setStep] = useState(0);
   const [clubId, setClubId] = useState(clubs[0]?.clubId ?? 0);
-  const [categoryId, setCategoryId] = useState(clubs[0]?.categories[0]?.categoryId ?? 0);
+  const [categoryId, setCategoryId] = useState(
+    clubs[0]?.categories[0]?.categoryId ?? 0,
+  );
   const [fields, setFields] = useState(() => emptyFields(today));
   const [errors, setErrors] = useState<LoggedHoursErrors>({});
   const [submitError, setSubmitError] = useState("");
@@ -77,19 +93,26 @@ export default function LogHoursUI({ clubs, today }: LogHoursUIProps) {
   const category = club?.categories.find((c) => c.categoryId === categoryId);
   const needsEmail = category?.needsEmailVerification ?? false;
 
-  const update = (key: keyof LoggedHoursFields) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFields((prev) => ({ ...prev, [key]: e.target.value }));
-    setErrors((prev) => ({ ...prev, [key]: undefined }));
-  };
+  const update =
+    (key: keyof LoggedHoursFields) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      setFields((prev) => ({ ...prev, [key]: e.target.value }));
+      setErrors((prev) => ({ ...prev, [key]: undefined }));
+    };
 
   const changeClub = (id: number) => {
     setClubId(id);
-    setCategoryId(clubs.find((c) => c.clubId === id)?.categories[0]?.categoryId ?? 0);
+    setCategoryId(
+      clubs.find((c) => c.clubId === id)?.categories[0]?.categoryId ?? 0,
+    );
   };
 
   const next = () => {
     if (step === 1) {
-      const found = validateLoggedHours(fields, { needsEmailVerification: needsEmail, today });
+      const found = validateLoggedHours(fields, {
+        needsEmailVerification: needsEmail,
+        today,
+      });
       setErrors(found);
       if (Object.keys(found).length > 0) return;
     }
@@ -107,7 +130,11 @@ export default function LogHoursUI({ clubs, today }: LogHoursUIProps) {
 
     setIsSubmitting(true);
     try {
-      const result = await logHours({ ...fields, clubId: club.clubId, categoryId: category.categoryId });
+      const result = await logHours({
+        ...fields,
+        clubId: club.clubId,
+        categoryId: category.categoryId,
+      });
       if (!result.success) {
         setSubmitError(result.error);
         return;
@@ -121,7 +148,10 @@ export default function LogHoursUI({ clubs, today }: LogHoursUIProps) {
             ? `An email will be sent to ${fields.coordinatorName.trim()} at ${fields.orgName.trim()} tomorrow.`
             : null,
       });
-      showToast(result.status === "Approved" ? "Hours added." : "Hours submitted.", "success");
+      showToast(
+        result.status === "Approved" ? "Hours added." : "Hours submitted.",
+        "success",
+      );
     } catch {
       showToast("Could not submit your hours. Please try again.", "danger");
     } finally {
@@ -148,10 +178,15 @@ export default function LogHoursUI({ clubs, today }: LogHoursUIProps) {
     ...(needsEmail
       ? [
           { label: "Coordinator", value: fields.coordinatorName.trim() },
-          { label: "Coordinator Email", value: fields.coordinatorEmail.trim().toLowerCase() },
+          {
+            label: "Coordinator Email",
+            value: fields.coordinatorEmail.trim().toLowerCase(),
+          },
         ]
       : []),
-    ...(fields.message.trim() ? [{ label: "Message", value: fields.message.trim(), full: true }] : []),
+    ...(fields.message.trim()
+      ? [{ label: "Message", value: fields.message.trim(), full: true }]
+      : []),
   ];
 
   return (
@@ -168,15 +203,32 @@ export default function LogHoursUI({ clubs, today }: LogHoursUIProps) {
         />
       ) : submitted ? (
         /* Done */
-        <FormSection title="Hours Submitted" tone="blue" header="bar" centered className="log-hours-body">
-          <i className="bi bi-check-circle-fill log-hours-done-icon" aria-hidden="true" />
+        <FormSection
+          title="Hours Submitted"
+          tone="blue"
+          header="bar"
+          centered
+          className="log-hours-body"
+        >
+          <i
+            className="bi bi-check-circle-fill log-hours-done-icon"
+            aria-hidden="true"
+          />
           <h2 className="log-hours-done-title">
-            {submitted.status === "Approved" ? "Hours added." : "Hours submitted for approval."}
+            {submitted.status === "Approved"
+              ? "Hours added."
+              : "Hours submitted for approval."}
           </h2>
           <p className="log-hours-done-line">{submitted.line}</p>
-          {submitted.emailNote && <p className="log-hours-done-line">{submitted.emailNote}</p>}
+          {submitted.emailNote && (
+            <p className="log-hours-done-line">{submitted.emailNote}</p>
+          )}
           <Badge tone={STATUS_TONE[submitted.status]}>{submitted.status}</Badge>
-          <SaveButton icon="plus-circle" onClick={reset} className="log-hours-done-action">
+          <SaveButton
+            icon="plus-circle"
+            onClick={reset}
+            className="log-hours-done-action"
+          >
             Log More Hours
           </SaveButton>
         </FormSection>
@@ -191,17 +243,30 @@ export default function LogHoursUI({ clubs, today }: LogHoursUIProps) {
               <>
                 <div>
                   {step > 0 && (
-                    <SaveButton variant="secondary" icon="arrow-left" onClick={back} disabled={isSubmitting}>
+                    <SaveButton
+                      variant="secondary"
+                      icon="arrow-left"
+                      onClick={back}
+                      disabled={isSubmitting}
+                    >
                       Back
                     </SaveButton>
                   )}
                 </div>
                 {step < STEPS.length - 1 ? (
-                  <SaveButton iconRight="arrow-right" onClick={next} disabled={!category}>
+                  <SaveButton
+                    iconRight="arrow-right"
+                    onClick={next}
+                    disabled={!category}
+                  >
                     Next
                   </SaveButton>
                 ) : (
-                  <SaveButton icon="send" onClick={handleSubmit} disabled={isSubmitting}>
+                  <SaveButton
+                    icon="send"
+                    onClick={handleSubmit}
+                    disabled={isSubmitting}
+                  >
                     {isSubmitting ? "Submitting..." : "Submit Hours"}
                   </SaveButton>
                 )}
@@ -213,14 +278,20 @@ export default function LogHoursUI({ clubs, today }: LogHoursUIProps) {
               <>
                 <Select
                   label="Club"
-                  options={clubs.map((c) => ({ value: String(c.clubId), label: c.clubName }))}
+                  options={clubs.map((c) => ({
+                    value: String(c.clubId),
+                    label: c.clubName,
+                  }))}
                   value={String(clubId)}
                   onChange={(e) => changeClub(Number(e.target.value))}
                 />
                 {club && club.categories.length > 0 ? (
                   <Select
                     label="Category"
-                    options={club.categories.map((c) => ({ value: String(c.categoryId), label: c.categoryName }))}
+                    options={club.categories.map((c) => ({
+                      value: String(c.categoryId),
+                      label: c.categoryName,
+                    }))}
                     value={String(categoryId)}
                     onChange={(e) => setCategoryId(Number(e.target.value))}
                     hint={categoryHint(category)}
@@ -303,12 +374,14 @@ export default function LogHoursUI({ clubs, today }: LogHoursUIProps) {
                     error={errors.message}
                   />
                 </FormSectionSpan>
-                {/* TODO: photos upload to the club's OneDrive folder (logged_hours.image_id) */}
+                {/* TODO: photos upload (logged_hours.image_id) */}
                 <FormSectionSpan>
                   <SaveButton variant="dashed" icon="camera" fullWidth disabled>
                     Add A Photo (Optional)
                   </SaveButton>
-                  <p className="log-hours-note">Photo uploads are coming soon.</p>
+                  <p className="log-hours-note">
+                    Photo uploads are coming soon.
+                  </p>
                 </FormSectionSpan>
               </>
             )}
@@ -343,7 +416,10 @@ function LogHoursStepper({ step }: { step: number }) {
             aria-current={state === "current" ? "step" : undefined}
           >
             <span className="log-hours-step-icon">
-              <i className={`bi bi-${state === "done" ? "check-lg" : s.icon}`} aria-hidden="true" />
+              <i
+                className={`bi bi-${state === "done" ? "check-lg" : s.icon}`}
+                aria-hidden="true"
+              />
             </span>
             <span className="log-hours-step-label">{s.title}</span>
           </li>
