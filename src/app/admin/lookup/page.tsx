@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import StudentLookupView from "@/app/components/studentLookupView";
 import { getStudentIndex } from "@/actions/studentLookup";
+import { schoolToday } from "@/lib/schoolDate";
 
 export default function AdminLookupPage() {
   return (
@@ -18,5 +19,7 @@ async function AdminLookupLoader() {
   await connection();
   const students = await getStudentIndex();
 
-  return <StudentLookupView students={students} />;
+  return (
+    <StudentLookupView students={students} today={schoolToday()} rollCallLinked={!!process.env.ROLL_CALL_DATABASE_URL} />
+  );
 }

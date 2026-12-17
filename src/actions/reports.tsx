@@ -4,11 +4,16 @@
 // spreadsheets in the browser (src/lib/reports.ts).
 
 import { db } from "@/db";
+import { rollCallDb, type AppDb } from "@/db/rollCall";
 import * as schema from "@/db/schema";
 import {
   additionalHours,
   categoryData,
   clubData,
+  clubEventAttendance,
+  clubEventGroups,
+  clubEventTimes,
+  clubEvents,
   clubMemberGroups,
   clubStaffAssignment,
   loggedHours,
@@ -124,6 +129,35 @@ export type ClubGoalRow = {
   goal: number;
   approved: number;
   pending: number;
+};
+
+/**
+ * Clubs, members, groups, events and attendance for the Attendance quick reports
+ * (src/lib/attendanceReports.ts). With Royal Roll Call included, its IDs are negative and its
+ * club names end in "(Royal Roll Call)", so they never collide with this app's.
+ */
+export type AttendanceData = {
+  today: string;
+  /** Royal Roll Call's clubs, members, groups, events and attendance are merged in. */
+  rollCallIncluded: boolean;
+  /** By club name. */
+  clubs: ReportClub[];
+  students: ReportStudent[];
+  memberships: { clubId: number; studentId: number; active: boolean; isExec: boolean }[];
+  groups: { groupId: number; clubId: number; groupName: string }[];
+  groupAssignments: { groupId: number; studentId: number }[];
+  events: { eventId: number; clubId: number; name: string; date: string }[];
+  eventTimes: { timeId: number; eventId: number; label: string | null; startTime: string; endTime: string; location: string | null }[];
+  eventGroups: { eventId: number; groupId: number }[];
+  attendance: {
+    eventId: number;
+    studentId: number;
+    status: string;
+    timeId: number | null;
+    method: string;
+    isWalkIn: boolean;
+    markedAt: string;
+  }[];
 };
 
 export type Cell = string | number | boolean | null;
@@ -413,4 +447,144 @@ export const getAllTables = async (): Promise<TableDump[]> => {
     rows: students.map((s) => [s.studentId, s.fName, s.lName, s.email, s.gradClass, s.active, s.source]),
   };
   return [studentDump, ...dumps];
+};
+
+//--------------------------------------------------------------------------------------//
+//                                      Attendance                                      //
+//--------------------------------------------------------------------------------------//
+
+// Clubs and their members, groups, events and attendance: the part of the data both apps have,
+// so it can be read from Royal Roll Call's database too. Deleted clubs are left out.
+const readHistory = async (from: AppDb) => {
+  const [clubs, memberships, groups, groupAssignments, events, eventTimes, eventGroups, attendance] = await Promise.all([
+    from.select({ clubId: clubData.clubId, clubName: clubData.clubName }).from(clubData).where(liveClub),
+    from
+      .select({
+        clubId: studentClubMembership.clubId,
+        studentId: studentClubMembership.studentId,
+        active: studentClubMembership.membership_status,
+        isExec: studentClubMembership.is_exec,
+      })
+      .from(studentClubMembership)
+      .innerJoin(clubData, eq(clubData.clubId, studentClubMembership.clubId))
+      .where(liveClub),
+    from
+      .select({ groupId: clubMemberGroups.groupId, clubId: clubMemberGroups.clubId, groupName: clubMemberGroups.groupName })
+      .from(clubMemberGroups)
+      .innerJoin(clubData, eq(clubData.clubId, clubMemberGroups.clubId))
+      .where(liveClub),
+    from
+      .select({ groupId: studentClubGroupAssignment.groupId, studentId: studentClubGroupAssignment.studentId })
+      .from(studentClubGroupAssignment),
+    from
+      .select({ eventId: clubEvents.eventId, clubId: clubEvents.clubId, name: clubEvents.name, date: clubEvents.date })
+      .from(clubEvents)
+      .innerJoin(clubData, eq(clubData.clubId, clubEvents.clubId))
+      .where(liveClub),
+    from
+      .select({
+        timeId: clubEventTimes.timeId,
+        eventId: clubEventTimes.eventId,
+        label: clubEventTimes.label,
+        startTime: clubEventTimes.startTime,
+        endTime: clubEventTimes.endTime,
+        location: clubEventTimes.location,
+      })
+      .from(clubEventTimes),
+    from.select({ eventId: clubEventGroups.eventId, groupId: clubEventGroups.groupId }).from(clubEventGroups),
+    from
+      .select({
+        eventId: clubEventAttendance.eventId,
+        studentId: clubEventAttendance.studentId,
+        status: clubEventAttendance.status,
+        timeId: clubEventAttendance.timeId,
+        method: clubEventAttendance.method,
+        isWalkIn: clubEventAttendance.isWalkIn,
+        markedAt: clubEventAttendance.markedAt,
+      })
+      .from(clubEventAttendance),
+  ]);
+
+  return {
+    clubs: clubs.map((c) => ({ clubId: c.clubId, clubName: c.clubName ?? "" })),
+    memberships: memberships.flatMap((m) =>
+      m.clubId === null || m.studentId === null
+        ? []
+        : [{ clubId: m.clubId, studentId: m.studentId, active: m.active ?? true, isExec: !!m.isExec }],
+    ),
+    groups: groups.flatMap((g) => (g.clubId === null ? [] : [{ groupId: g.groupId, clubId: g.clubId, groupName: g.groupName ?? "" }])),
+    groupAssignments: groupAssignments.flatMap((a) =>
+      a.groupId === null || a.studentId === null ? [] : [{ groupId: a.groupId, studentId: a.studentId }],
+    ),
+    events,
+    eventTimes,
+    eventGroups,
+    attendance: attendance.map((a) => ({ ...a, markedAt: a.markedAt.toISOString() })),
+  };
+};
+
+type History = Awaited<ReturnType<typeof readHistory>>;
+
+// Royal Roll Call's history, made safe to merge: IDs only mean something within one app, so its
+// IDs are negated (this app's are all positive), and its club names say where they are from.
+// Null when it is not set up or could not be read.
+const readRollCallHistory = async (): Promise<History | null> => {
+  if (!rollCallDb) return null;
+  try {
+    const h = await readHistory(rollCallDb);
+    const neg = (id: number) => -id;
+    return {
+      clubs: h.clubs.map((c) => ({ clubId: neg(c.clubId), clubName: `${c.clubName} (Royal Roll Call)` })),
+      memberships: h.memberships.map((m) => ({ ...m, clubId: neg(m.clubId) })),
+      groups: h.groups.map((g) => ({ ...g, groupId: neg(g.groupId), clubId: neg(g.clubId) })),
+      groupAssignments: h.groupAssignments.map((a) => ({ ...a, groupId: neg(a.groupId) })),
+      events: h.events.map((e) => ({ ...e, eventId: neg(e.eventId), clubId: neg(e.clubId) })),
+      eventTimes: h.eventTimes.map((t) => ({ ...t, timeId: neg(t.timeId), eventId: neg(t.eventId) })),
+      eventGroups: h.eventGroups.map((g) => ({ eventId: neg(g.eventId), groupId: neg(g.groupId) })),
+      attendance: h.attendance.map((a) => ({ ...a, eventId: neg(a.eventId), timeId: a.timeId === null ? null : neg(a.timeId) })),
+    };
+  } catch (err) {
+    console.error("Could not read Royal Roll Call history", err);
+    return null;
+  }
+};
+
+// Everything the Attendance quick reports are built from. With includeRollCall, Royal Roll
+// Call's clubs, members, groups, events and attendance are merged in.
+// TODO: check the session is an admin once auth is added
+export const getAttendanceData = async ({ includeRollCall = false } = {}): Promise<AttendanceData> => {
+  const [own, rollCall, students] = await Promise.all([
+    readHistory(db),
+    includeRollCall ? readRollCallHistory() : Promise.resolve(null),
+    // Students who left are included, so their past attendance still has a name and class
+    getAllStudents(),
+  ]);
+
+  const history: History = rollCall
+    ? {
+        clubs: [...own.clubs, ...rollCall.clubs],
+        memberships: [...own.memberships, ...rollCall.memberships],
+        groups: [...own.groups, ...rollCall.groups],
+        groupAssignments: [...own.groupAssignments, ...rollCall.groupAssignments],
+        events: [...own.events, ...rollCall.events],
+        eventTimes: [...own.eventTimes, ...rollCall.eventTimes],
+        eventGroups: [...own.eventGroups, ...rollCall.eventGroups],
+        attendance: [...own.attendance, ...rollCall.attendance],
+      }
+    : own;
+
+  return {
+    today: schoolToday(),
+    rollCallIncluded: rollCall !== null,
+    ...history,
+    clubs: history.clubs.sort((a, b) => a.clubName.localeCompare(b.clubName)),
+    students: students.map((s) => ({
+      studentId: s.studentId,
+      fName: s.fName,
+      lName: s.lName,
+      email: s.email,
+      gradClass: s.gradClass,
+      active: s.active,
+    })),
+  };
 };

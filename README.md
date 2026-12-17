@@ -32,6 +32,7 @@ npm run dev             # http://localhost:3000
 | `DATABASE_URL` | Yes | Pooled Neon connection for the app's own tables |
 | `DATABASE_URL_UNPOOLED` | For drizzle-kit | Direct connection; drizzle-kit hangs on the pooled one |
 | `SSOT_DATABASE_URL` | Yes | Shared HSE-SSOT database (students and school admins), read only |
+| `ROLL_CALL_DATABASE_URL` | Optional | Royal Roll Call's database, read only (role `royals_outreach_ro`), for Royal Roll Call clubs and events on Student Home, My Events and Look Up Students, and the Attendance reports. Use the same branch (prod or dev) as `SSOT_DATABASE_URL` |
 | `COORDINATOR_LINK_SECRET` | Yes | Signs the coordinator verification links |
 | `CRON_SECRET` | Production | Bearer token Vercel Cron sends to `/api/cron/*` |
 | `RESEND_API_KEY` | For email | Without it, emails are skipped and the reason is logged |

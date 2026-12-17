@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import StudentHomeUI from "./ui";
-import { getCurrentStudent } from "@/actions/student";
+import { getCurrentStudent, getMyRollCallClubs } from "@/actions/student";
 import { getGoalProgress, getMyRequests } from "@/actions/hours";
 import { getMyUpcomingSignUps } from "@/actions/opportunities";
 import { getMyEvents } from "@/actions/events";
@@ -20,9 +20,10 @@ export default function StudentHomePage() {
 async function StudentHomeLoader() {
   // TODO: reading the session makes this request-time once auth is added
   await connection();
-  const [student, clubs, requests, signUps, events] = await Promise.all([
+  const [student, clubs, rollCallClubs, requests, signUps, events] = await Promise.all([
     getCurrentStudent(),
     getGoalProgress(),
+    getMyRollCallClubs(),
     getMyRequests(),
     getMyUpcomingSignUps(),
     getMyEvents(),
@@ -32,6 +33,7 @@ async function StudentHomeLoader() {
     <StudentHomeUI
       student={student}
       clubs={clubs}
+      rollCallClubs={rollCallClubs}
       requests={requests}
       signUps={signUps}
       events={events}

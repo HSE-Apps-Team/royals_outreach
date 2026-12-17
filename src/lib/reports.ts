@@ -767,8 +767,17 @@ export function buildCustomReport(cfg: CustomReport, x: ReportContext, sheetName
 //                                    Quick Reports                                     //
 //--------------------------------------------------------------------------------------//
 
-/** "data" builds from getReportData, "goals" from getGoalProgressByClub, "tables" from getAllTables. */
-export type QuickReport = { name: string; desc: string; icon: string; source: "data" | "goals" | "tables"; usesHourValue?: boolean };
+/**
+ * "data" builds from getReportData, "goals" from getGoalProgressByClub, "tables" from getAllTables,
+ * "attendance" from getAttendanceData (src/lib/attendanceReports.ts).
+ */
+export type QuickReport = {
+  name: string;
+  desc: string;
+  icon: string;
+  source: "data" | "goals" | "tables" | "attendance";
+  usesHourValue?: boolean;
+};
 
 export const QUICK_REPORTS: { name: string; items: QuickReport[] }[] = [
   {
@@ -795,6 +804,14 @@ export const QUICK_REPORTS: { name: string; items: QuickReport[] }[] = [
       { name: "Hours By Month", desc: "School hours for each month", icon: "calendar3", source: "data" },
       { name: "Pending Requests", desc: "Every request awaiting approval", icon: "hourglass-split", source: "data" },
       { name: "Denied Requests", desc: "Denied requests with reasons", icon: "x-circle", source: "data" },
+    ],
+  },
+  {
+    name: "Attendance",
+    items: [
+      { name: "Attendance By Event", desc: "Present, late, excused and absent per event", icon: "calendar-check", source: "attendance" },
+      { name: "Attendance By Student", desc: "Each student's attendance across their clubs", icon: "person-check", source: "attendance" },
+      { name: "Attendance Log", desc: "Every attendance mark, one row each", icon: "list-check", source: "attendance" },
     ],
   },
   {

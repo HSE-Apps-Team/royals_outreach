@@ -22,7 +22,7 @@ import { useToast } from "@/app/context/ToastContext";
 import { formatHours, formatNumber, roundHours } from "@/lib/formatHours";
 import { fullName } from "@/lib/personName";
 
-import type { CurrentStudent } from "@/actions/student";
+import type { CurrentStudent, RollCallClub } from "@/actions/student";
 import type { ClubGoalProgress, MyRequest } from "@/actions/hours";
 import { cancelMySignUp, type MySignUp } from "@/actions/opportunities";
 import type { MyEvent } from "@/actions/events";
@@ -30,6 +30,8 @@ import type { MyEvent } from "@/actions/events";
 type StudentHomeUIProps = {
   student: CurrentStudent | null;
   clubs: ClubGoalProgress[];
+  /** Active Royal Roll Call clubs, listed after this app's under My Clubs. */
+  rollCallClubs?: RollCallClub[];
   /** Newest first. */
   requests: MyRequest[];
   /** Upcoming registrations, soonest first. */
@@ -49,7 +51,7 @@ const EVENT_COUNT = 3;
 // Sums of tenth and quarter hours drift in floating point (0.1 + 0.2)
 const sumHours = (hours: number[]) => roundHours(hours.reduce((total, h) => total + h, 0));
 
-export default function StudentHomeUI({ student, clubs, requests, signUps, events, today }: StudentHomeUIProps) {
+export default function StudentHomeUI({ student, clubs, rollCallClubs = [], requests, signUps, events, today }: StudentHomeUIProps) {
   const router = useRouter();
   const { showToast } = useToast();
 
@@ -158,7 +160,7 @@ export default function StudentHomeUI({ student, clubs, requests, signUps, event
         ) : (
           <div>
             {nextEvents.map((e) => (
-              <MyEventRow key={e.eventId} event={e} today={today} />
+              <MyEventRow key={`${e.source}-${e.eventId}`} event={e} today={today} />
             ))}
           </div>
         )}
@@ -208,7 +210,7 @@ export default function StudentHomeUI({ student, clubs, requests, signUps, event
       )}
 
       {/* My Clubs */}
-      {clubs.length > 0 && (
+      {clubs.length + rollCallClubs.length > 0 && (
         <section>
           <SectionHead>My Clubs</SectionHead>
           <div className="student-home-clubs">
@@ -220,6 +222,16 @@ export default function StudentHomeUI({ student, clubs, requests, signUps, event
                 meta={club.noHoursNeeded ? "Exec, No Hours Needed" : undefined}
               >
                 <span className="student-home-club-note">{clubNote(approvedIn(club), club.pending, deniedIn(club.clubId))}</span>
+              </ClubCard>
+            ))}
+            {rollCallClubs.map((club) => (
+              <ClubCard
+                key={`rollCall-${club.clubId}`}
+                name={club.clubName}
+                icon={CLUB_ICON}
+                meta={["Royal Roll Call", club.groupName].filter(Boolean).join(" · ")}
+              >
+                {club.isExec && <span className="student-home-club-note">Student Exec</span>}
               </ClubCard>
             ))}
           </div>

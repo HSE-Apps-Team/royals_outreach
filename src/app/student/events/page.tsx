@@ -17,7 +17,7 @@ export default function MyEventsPage() {
 async function MyEventsLoader() {
   // TODO: reading the session makes this request-time once auth is added
   await connection();
-  const events = await getMyEvents();
+  const events = await getMyEvents({ includeRollCall: true });
 
-  return <MyEventsUI events={events} today={schoolToday()} />;
+  return <MyEventsUI events={events} today={schoolToday()} rollCallLinked={!!process.env.ROLL_CALL_DATABASE_URL} />;
 }

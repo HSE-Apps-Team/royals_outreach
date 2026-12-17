@@ -133,3 +133,9 @@
   flex-direction: column;
   gap: 28px;
 }
+
+/* Switch for Royal Roll Call events, under the title */
+.staff-lookup-combined {
+  align-self: flex-start;
+  margin-top: -14px;
+}

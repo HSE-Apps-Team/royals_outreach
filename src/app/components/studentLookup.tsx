@@ -17,9 +17,12 @@ import EmptyState from "./emptyState";
 import EditHoursDialog from "./EditHoursDialog";
 import { HourRequest, STATUS_TONE, isPendingStatus } from "./requestRow";
 import "./studentLookup.css";
+import { STATUS_TONES } from "@/lib/eventFormat";
+import { formatDate } from "@/lib/formatDate";
 import { formatHours } from "@/lib/formatHours";
 import { plural } from "@/lib/plural";
 import { fullName } from "@/lib/personName";
+import type { AttendanceStatus } from "@/actions/events";
 
 export type StudentClub = {
   name: string;
@@ -45,6 +48,27 @@ export type StudentClub = {
   inactive?: boolean;
 };
 
+/** A Royal Roll Call club affiliation. It has no hours, so it is only listed in Club Affiliations. */
+export type LookupRollCallClub = {
+  name: string;
+  exec?: boolean;
+  group?: string;
+  inactive?: boolean;
+};
+
+/** One required club event (or walk in) for the student. */
+export type LookupEvent = {
+  id: number;
+  /** A Royal Roll Call event: noted in the list. IDs are only unique within one app. */
+  rollCall?: boolean;
+  name: string;
+  club: string;
+  /** ISO date, e.g. "2026-11-25". */
+  date: string;
+  /** Null when not marked yet. A past event that was never marked counts as Absent. */
+  status: AttendanceStatus | null;
+};
+
 export type LookupStudent = {
   /** Unique key; also used as the selected tab value. */
   id: string;
@@ -59,12 +83,18 @@ export type LookupStudent = {
   leftSchool?: boolean;
   clubs: StudentClub[];
   logs: HourRequest[];
+  /** Royal Roll Call clubs, listed after this app's in Club Affiliations (school-wide view only). */
+  rollCallClubs?: LookupRollCallClub[];
+  /** Required club events, soonest first. Without it (the club panel) Event Attendance is not shown. */
+  events?: LookupEvent[];
   /** Clubs and logs are still being fetched; the detail shows a loading line instead. */
   loading?: boolean;
 };
 
 type StudentLookupProps = {
   students?: LookupStudent[];
+  /** The school's date, ISO ("2026-11-25"). Events before it are past. */
+  today?: string;
   /**
    * Scope everything to one club (Club Executive Panel): only that club's logs,
    * a detail row with Member Group, three stat cards and Category Progress.
@@ -143,6 +173,7 @@ function sumHours(logs: HourRequest[], test: (log: HourRequest) => boolean) {
 
 export default function StudentLookup({
   students = DEFAULT_STUDENTS,
+  today = "",
   club,
   editable = true,
   onSaveLog,
@@ -219,6 +250,7 @@ export default function StudentLookup({
         <StudentDetail
           student={student}
           club={club}
+          today={today}
           editable={editable}
           onEdit={setEditing}
         />
@@ -243,11 +275,13 @@ export default function StudentLookup({
 function StudentDetail({
   student,
   club,
+  today,
   editable,
   onEdit,
 }: {
   student: LookupStudent;
   club?: string;
+  today: string;
   editable: boolean;
   onEdit: (log: HourRequest) => void;
 }) {
@@ -322,7 +356,7 @@ function StudentDetail({
         <StatCard label={club ? "Approved" : "Total Approved"} value={formatHours(approved)} tone="solid" />
         <StatCard label="Pending" value={formatHours(pending)} />
         <StatCard label="Denied" value={formatHours(denied)} />
-        {!club && <StatCard label="Clubs" value={String(student.clubs.length)} />}
+        {!club && <StatCard label="Clubs" value={String(student.clubs.length + (student.rollCallClubs?.length ?? 0))} />}
       </div>
 
       {/* Club affiliations (school-wide view only) */}
@@ -339,21 +373,30 @@ function StudentDetail({
                   titleSize="lg"
                   density="roomy"
                   subtitle={`${formatHours(earnedIn(c))} approved · ${plural(requests, "Request")}`}
-                  trailing={
-                    (c.exec || c.inactive) && (
-                      <>
-                        {c.inactive && <Badge tone="info">Inactive</Badge>}
-                        {c.exec && (
-                          <Badge tone="info" filled icon={false}>
-                            Student Exec
-                          </Badge>
-                        )}
-                      </>
-                    )
-                  }
+                  trailing={<AffiliationBadges exec={c.exec} inactive={c.inactive} />}
                 />
               );
             })}
+            {(student.rollCallClubs ?? []).map((c) => (
+              <ListRow
+                key={`rollCall-${c.name}`}
+                title={c.name}
+                titleSize="lg"
+                density="roomy"
+                subtitle={[
+                  "Royal Roll Call",
+                  c.group ?? "No Member Group",
+                  attendedLine(
+                    (student.events ?? []).filter((e) => e.rollCall && e.club === c.name),
+                    today,
+                  ),
+                ].join(" · ")}
+                trailing={<AffiliationBadges exec={c.exec} inactive={c.inactive} />}
+              />
+            ))}
+            {clubs.length + (student.rollCallClubs?.length ?? 0) === 0 && (
+              <EmptyState size="sm" message="Not in any clubs." />
+            )}
           </div>
         </section>
       )}
@@ -420,6 +463,67 @@ function StudentDetail({
           {logs.length === 0 && <EmptyState size="sm" message="No hours logged yet." />}
         </div>
       </section>
+
+      {/* Event attendance (school-wide view only) */}
+      {!club && student.events && <EventAttendance events={student.events} today={today} />}
     </div>
+  );
+}
+
+// A past event nobody marked counts as Absent, as on the student's own My Events page
+const pastStatus = (e: LookupEvent): AttendanceStatus => e.status ?? "Absent";
+
+// "4 of 5 events attended" for one club's past events, plus today's once marked
+function attendedLine(events: LookupEvent[], today: string) {
+  const past = events.filter((e) => e.date < today || (e.date === today && e.status !== null));
+  if (past.length === 0) return "No past events";
+  const attended = past.filter((e) => ["Present", "Late"].includes(pastStatus(e))).length;
+  return `${attended} of ${plural(past.length, "event")} attended`;
+}
+
+function AffiliationBadges({ exec, inactive }: { exec?: boolean; inactive?: boolean }) {
+  if (!exec && !inactive) return null;
+  return (
+    <>
+      {inactive && <Badge tone="info">Inactive</Badge>}
+      {exec && (
+        <Badge tone="info" filled icon={false}>
+          Student Exec
+        </Badge>
+      )}
+    </>
+  );
+}
+
+function EventAttendance({ events, today }: { events: LookupEvent[]; today: string }) {
+  // Newest first: upcoming events on top, then the most recent past ones
+  const listed = [...events].reverse();
+
+  return (
+    <section>
+      <SectionHead>Event Attendance</SectionHead>
+      <div className="student-lookup-list">
+        {listed.map((e) => {
+          const status = e.date >= today ? e.status : pastStatus(e);
+          return (
+            <ListRow
+              key={`${e.rollCall ? "rollCall" : "outreach"}-${e.id}`}
+              title={e.name}
+              inlineMeta={[e.club, e.rollCall && "Royal Roll Call", formatDate(e.date)].filter(Boolean).join(" · ")}
+              trailing={
+                status ? (
+                  <Badge tone={STATUS_TONES[status]}>{status}</Badge>
+                ) : (
+                  <Badge tone="info" icon={false}>
+                    Upcoming
+                  </Badge>
+                )
+              }
+            />
+          );
+        })}
+        {listed.length === 0 && <EmptyState size="sm" message="No required events yet." />}
+      </div>
+    </section>
   );
 }

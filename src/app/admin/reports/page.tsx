@@ -18,5 +18,5 @@ async function AdminReportsLoader() {
   await connection();
   const filters = await getReportFilters();
 
-  return <ReportsUI filters={filters} />;
+  return <ReportsUI filters={filters} rollCallLinked={!!process.env.ROLL_CALL_DATABASE_URL} />;
 }

@@ -39,7 +39,10 @@ export default function MyEventRow({ event, variant = "upcoming", today = "", cl
             </span>
           )}
         </div>
-        <div className="my-event-row-club">{event.clubName}</div>
+        <div className="my-event-row-club">
+          {event.clubName}
+          {event.source === "rollCall" && " · Royal Roll Call"}
+        </div>
 
         {isPast ? (
           <div className="my-event-row-detail">{myCheckInDetail(event.attendance, event.times)}</div>

@@ -14,7 +14,8 @@ import Checkbox from "@/app/components/checkbox";
 import Switch from "@/app/components/switch";
 import SaveButton from "@/app/components/saveButton";
 import { useToast } from "@/app/context/ToastContext";
-import { getAllTables, getGoalProgressByClub, getReportData, type ReportFilters } from "@/actions/reports";
+import { getAllTables, getAttendanceData, getGoalProgressByClub, getReportData, type ReportFilters } from "@/actions/reports";
+import { buildAttendanceReport } from "@/lib/attendanceReports";
 import { downloadSheets, type ExportFormat, type SheetData } from "@/lib/excel";
 import {
   ALL_TIME,
@@ -64,15 +65,19 @@ const options = (values: readonly string[]) => values.map((v) => ({ value: v, la
 
 type ReportsUIProps = {
   filters: ReportFilters;
+  /** Royal Roll Call's database is set up, so its attendance can be merged into the Attendance reports. */
+  rollCallLinked?: boolean;
 };
 
-export default function ReportsUI({ filters }: ReportsUIProps) {
+export default function ReportsUI({ filters, rollCallLinked = false }: ReportsUIProps) {
   const { showToast } = useToast();
   const [format, setFormat] = useState<ExportFormat>("CSV");
   const [hourValue, setHourValue] = useState(String(DEFAULT_HOUR_VALUE));
   const [report, setReport] = useState<CustomReport>(DEFAULT_REPORT);
   /** The report being exported, so its button shows progress and the rest wait. */
   const [busy, setBusy] = useState<string | null>(null);
+  // Attendance reports are Royals Outreach only unless turned on
+  const [withRollCall, setWithRollCall] = useState(false);
 
   const def = REPORT_DEFS[report.type];
   const rate = Number(hourValue);
@@ -147,14 +152,18 @@ export default function ReportsUI({ filters }: ReportsUIProps) {
 
   const exportedAs = (fileName: string) => (fileName.endsWith(".zip") ? "a ZIP of CSV files" : format);
 
-  // Fetches, builds and downloads one report. `build` returns null when there is nothing to save.
-  const runExport = async (name: string, build: () => Promise<SheetData[] | null>) => {
+  // Fetches, builds and downloads one report. `build` returns null when there is nothing to save,
+  // or the sheets with a file name suffix and a warning to show instead of the success toast.
+  type Built = SheetData[] | { sheets: SheetData[]; suffix?: string; warning?: string };
+  const runExport = async (name: string, build: () => Promise<Built | null>) => {
     setBusy(name);
     try {
-      const sheets = await build();
-      if (!sheets) return;
-      const fileName = await downloadSheets(sheets, `${name} ${schoolToday()}`, format);
-      showToast(`${name} exported as ${exportedAs(fileName)}.`, "success");
+      const built = await build();
+      if (!built) return;
+      const { sheets, suffix = "", warning } = Array.isArray(built) ? { sheets: built } : built;
+      const fileName = await downloadSheets(sheets, `${name}${suffix} ${schoolToday()}`, format);
+      if (warning) showToast(warning, "warning");
+      else showToast(`${name} exported as ${exportedAs(fileName)}.`, "success");
     } catch {
       showToast(`Could not export ${name}. Please try again.`, "danger");
     } finally {
@@ -170,6 +179,15 @@ export default function ReportsUI({ filters }: ReportsUIProps) {
     void runExport(quick.name, async () => {
       if (quick.source === "tables") return tableSheets(await getAllTables());
       if (quick.source === "goals") return goalProgressSheet(await getGoalProgressByClub());
+      if (quick.source === "attendance") {
+        const data = await getAttendanceData({ includeRollCall: withRollCall });
+        const missed = withRollCall && !data.rollCallIncluded;
+        return {
+          sheets: buildAttendanceReport(quick.name, data),
+          suffix: data.rollCallIncluded ? " With Roll Call" : "",
+          warning: missed ? `${quick.name} exported without Royal Roll Call, which could not be reached.` : undefined,
+        };
+      }
       return buildQuickReport(quick.name, reportContext(await getReportData(), rate));
     });
   };
@@ -240,7 +258,12 @@ export default function ReportsUI({ filters }: ReportsUIProps) {
         <div className="reports-groups">
           {QUICK_REPORTS.map((group) => (
             <div key={group.name}>
-              <div className="reports-group-name">{group.name}</div>
+              <div className="reports-group-head">
+                <div className="reports-group-name">{group.name}</div>
+                {group.name === "Attendance" && rollCallLinked && (
+                  <Switch label="Include Royal Roll Call" checked={withRollCall} onChange={setWithRollCall} />
+                )}
+              </div>
               <div className="reports-grid">
                 {group.items.map((quick) => (
                   <div key={quick.name} className="reports-row">

@@ -4,6 +4,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import PageTitle from "./pageTitle";
+import Switch from "./switch";
 import StudentLookup, { type LookupStudent } from "./studentLookup";
 import type { HourRequest } from "./requestRow";
 import "../css/staff.css";
@@ -13,6 +14,10 @@ import { updateClubRequest } from "@/actions/clubRequests";
 
 type StudentLookupViewProps = {
   students: StudentIndexEntry[];
+  /** The school's date, ISO ("2026-11-25"). */
+  today: string;
+  /** Show the switch for Royal Roll Call club affiliations and events (when it is set up). */
+  rollCallLinked?: boolean;
 };
 
 /**
@@ -20,8 +25,10 @@ type StudentLookupViewProps = {
  * Search runs over every student in the school; a student's clubs and hours are fetched
  * when their tab is shown, so the page never loads the whole school's hours at once.
  */
-export default function StudentLookupView({ students }: StudentLookupViewProps) {
+export default function StudentLookupView({ students, today, rollCallLinked = false }: StudentLookupViewProps) {
   const { showToast } = useToast();
+  // Combined with Royal Roll Call by default
+  const [combined, setCombined] = useState(true);
   const [details, setDetails] = useState<Record<number, StudentLookupDetail>>({});
   const requested = useRef(new Set<number>());
 
@@ -69,6 +76,24 @@ export default function StudentLookupView({ students }: StudentLookupViewProps) 
         earned: c.earned,
       })),
       logs: detail?.requests ?? [],
+      rollCallClubs: combined
+        ? (detail?.rollCallClubs ?? []).map((c) => ({
+            name: c.clubName,
+            exec: c.isExec,
+            group: c.groupName ?? undefined,
+            inactive: !c.isActive,
+          }))
+        : [],
+      events: (detail?.events ?? [])
+        .filter((e) => combined || e.source === "outreach")
+        .map((e) => ({
+          id: e.eventId,
+          rollCall: e.source === "rollCall",
+          name: e.name,
+          club: e.clubName,
+          date: e.date,
+          status: e.status,
+        })),
     };
   });
 
@@ -100,13 +125,22 @@ export default function StudentLookupView({ students }: StudentLookupViewProps) 
     <div className="staff-lookup">
       <PageTitle
         align="left"
-        subtitle="Search by name, email or student ID to see hours, clubs and requests."
+        subtitle="Search by name, email or student ID to see hours, clubs, requests and event attendance."
         style={{ margin: 0 }}
       >
         Look Up Students
       </PageTitle>
 
-      <StudentLookup students={lookupStudents} onShow={onShow} onSaveLog={saveLog} />
+      {rollCallLinked && (
+        <Switch
+          label="Include Royal Roll Call"
+          checked={combined}
+          onChange={setCombined}
+          className="staff-lookup-combined"
+        />
+      )}
+
+      <StudentLookup students={lookupStudents} today={today} onShow={onShow} onSaveLog={saveLog} />
     </div>
   );
 }

@@ -1,10 +1,13 @@
 "use server";
 
 // Server actions for the signed-in student's profile (name, grade, ID) shown across the student
-// pages.
+// pages, and their Royal Roll Call clubs.
 
 import { CURRENT_STUDENT_ID } from "@/lib/currentStudent";
+import { getRollCallClubsFor, type RollCallClub } from "@/lib/rollCallClubs";
 import { getStudent } from "@/lib/ssot";
+
+export type { RollCallClub } from "@/lib/rollCallClubs";
 
 export type CurrentStudent = {
   studentId: number;
@@ -30,3 +33,7 @@ export const getCurrentStudent = async (): Promise<CurrentStudent | null> => {
     gradClass: student.gradClass,
   };
 };
+
+// The signed-in student's active Royal Roll Call clubs, by club name, for My Clubs on Student
+// Home. Empty when Royal Roll Call is not set up or cannot be reached.
+export const getMyRollCallClubs = async (): Promise<RollCallClub[]> => getRollCallClubsFor(CURRENT_STUDENT_ID);

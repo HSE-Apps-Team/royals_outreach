@@ -3,7 +3,9 @@
 // Server actions for staff and admin Look Up Students: a searchable index of every student and one
 // student's full detail.
 
+import { getStudentEvents, type StudentEventRecord } from "@/actions/events";
 import { getStudentGoalProgress, getStudentRequests, type ClubGoalProgress, type MyRequest } from "@/actions/hours";
+import { getRollCallClubsFor, type RollCallClub } from "@/lib/rollCallClubs";
 import { getAllStudents } from "@/lib/ssot";
 
 /** A student in the Look Up Students search. Clubs and hours load when the student is picked. */
@@ -17,10 +19,17 @@ export type StudentIndexEntry = {
   active: boolean;
 };
 
-/** One student's clubs (inactive memberships too) and every request they logged. */
+/**
+ * One student's clubs (inactive memberships too), every request they logged and their required
+ * events, plus their Royal Roll Call clubs and events when it is linked.
+ */
 export type StudentLookupDetail = {
   clubs: ClubGoalProgress[];
+  /** Royal Roll Call club affiliations, inactive ones too. Empty when it is not linked. */
+  rollCallClubs: RollCallClub[];
   requests: MyRequest[];
+  /** Soonest first. Royal Roll Call's are merged in when it is linked. */
+  events: StudentEventRecord[];
 };
 
 //--------------------------------------------------------------------------------------//
@@ -44,6 +53,23 @@ export const getStudentIndex = async (): Promise<StudentIndexEntry[]> => {
 
 // Every club involvement, not just the clubs the staff member sponsors.
 export const getStudentLookupDetail = async (studentId: number): Promise<StudentLookupDetail> => {
-  const [clubs, requests] = await Promise.all([getStudentGoalProgress(studentId), getStudentRequests(studentId)]);
-  return { clubs, requests };
+  const [clubs, rollCallClubs, requests, events] = await Promise.all([
+    getStudentGoalProgress(studentId),
+    getRollCallClubsFor(studentId, { includeInactive: true }),
+    getStudentRequests(studentId),
+    getStudentEvents(studentId),
+  ]);
+  return {
+    clubs,
+    rollCallClubs,
+    requests,
+    events: events.map((e) => ({
+      eventId: e.eventId,
+      source: e.source,
+      clubName: e.clubName,
+      name: e.name,
+      date: e.date,
+      status: e.attendance?.status ?? null,
+    })),
+  };
 };

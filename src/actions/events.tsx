@@ -1,6 +1,7 @@
 "use server";
 
 import { db } from "@/db";
+import { rollCallDb, type AppDb } from "@/db/rollCall";
 import {
   clubData,
   clubEventAttendance,
@@ -130,6 +131,23 @@ export type MyEvent = {
   /** The student's groups that the event is assigned to (it shows once even when several are), or empty for a walk in. */
   groupNames: string[];
   attendance: EventAttendance | null;
+  /** Which app the event is from. Event and club IDs are only unique within one app. */
+  source: EventSource;
+};
+
+/** Royals Outreach's own events, or Royal Roll Call's (read only, from its database). */
+export type EventSource = "outreach" | "rollCall";
+
+/** One event on a student's Look Up Students page. */
+export type StudentEventRecord = {
+  eventId: number;
+  source: EventSource;
+  clubName: string;
+  name: string;
+  /** ISO date, e.g. "2026-11-25". */
+  date: string;
+  /** Null when the student has not been marked (an upcoming event, or one never marked). */
+  status: AttendanceStatus | null;
 };
 
 export type EventResult = { success: true } | { success: false; error: string };
@@ -217,14 +235,14 @@ const groupBy = <T, K>(items: T[], key: (item: T) => K) => {
 };
 
 // Times and groups for several events at once, keyed by event.
-const timesAndGroups = async (eventIds: number[]) => {
+const timesAndGroups = async (eventIds: number[], from: AppDb = db) => {
   const [times, groups] = await Promise.all([
-    db
+    from
       .select()
       .from(clubEventTimes)
       .where(inArray(clubEventTimes.eventId, eventIds))
       .orderBy(asc(clubEventTimes.sortOrder), asc(clubEventTimes.timeId)),
-    db
+    from
       .select({ eventId: clubEventGroups.eventId, groupId: clubMemberGroups.groupId, groupName: clubMemberGroups.groupName })
       .from(clubEventGroups)
       .innerJoin(clubMemberGroups, eq(clubMemberGroups.groupId, clubEventGroups.groupId))
@@ -559,11 +577,41 @@ export const lookupCheckIn = async (
 
 // The signed-in student's events: those assigned to their groups in clubs they are active in,
 // plus any event they were marked at (walk ins). The page splits them into Upcoming and Past.
-export const getMyEvents = async (): Promise<MyEvent[]> => getEventsFor(CURRENT_STUDENT_ID);
+// With includeRollCall, their Royal Roll Call events come too, merged by date.
+export const getMyEvents = async ({ includeRollCall = false } = {}): Promise<MyEvent[]> => {
+  const [own, rollCall] = await Promise.all([
+    getEventsFor(CURRENT_STUDENT_ID),
+    includeRollCall ? getRollCallEventsFor(CURRENT_STUDENT_ID) : Promise.resolve([]),
+  ]);
+  return mergeByDate(own, rollCall);
+};
 
-const getEventsFor = async (studentId: number): Promise<MyEvent[]> => {
+// Any student's events, for the school-wide Look Up Students, with their Royal Roll Call events
+// merged in.
+// TODO: check the session is staff or admin once auth is added
+export const getStudentEvents = async (studentId: number): Promise<MyEvent[]> => {
+  const [own, rollCall] = await Promise.all([getEventsFor(studentId), getRollCallEventsFor(studentId)]);
+  return mergeByDate(own, rollCall);
+};
+
+// The student's Royal Roll Call events, read from its database. Empty when it is not set up or
+// cannot be reached, so Royals Outreach's own pages still load.
+const getRollCallEventsFor = async (studentId: number): Promise<MyEvent[]> => {
+  if (!rollCallDb) return [];
+  try {
+    return await getEventsFor(studentId, rollCallDb, "rollCall");
+  } catch (err) {
+    console.error("Could not read Royal Roll Call events", err);
+    return [];
+  }
+};
+
+const mergeByDate = (a: MyEvent[], b: MyEvent[]): MyEvent[] =>
+  b.length === 0 ? a : [...a, ...b].sort((x, y) => x.date.localeCompare(y.date));
+
+const getEventsFor = async (studentId: number, from: AppDb = db, source: EventSource = "outreach"): Promise<MyEvent[]> => {
   const [myGroups, myRows] = await Promise.all([
-    db
+    from
       .select({ groupId: studentClubGroupAssignment.groupId, groupName: clubMemberGroups.groupName })
       .from(studentClubGroupAssignment)
       .innerJoin(clubMemberGroups, eq(clubMemberGroups.groupId, studentClubGroupAssignment.groupId))
@@ -575,12 +623,12 @@ const getEventsFor = async (studentId: number): Promise<MyEvent[]> => {
         ),
       )
       .where(and(eq(studentClubGroupAssignment.studentId, studentId), IS_ACTIVE_MEMBER)),
-    db.select().from(clubEventAttendance).where(eq(clubEventAttendance.studentId, studentId)),
+    from.select().from(clubEventAttendance).where(eq(clubEventAttendance.studentId, studentId)),
   ]);
 
   const groupIds = myGroups.flatMap((g) => (g.groupId === null ? [] : [g.groupId]));
   const assigned = groupIds.length
-    ? await db
+    ? await from
         .select({ eventId: clubEventGroups.eventId, groupId: clubEventGroups.groupId })
         .from(clubEventGroups)
         .where(inArray(clubEventGroups.groupId, groupIds))
@@ -590,13 +638,13 @@ const getEventsFor = async (studentId: number): Promise<MyEvent[]> => {
   if (eventIds.length === 0) return [];
 
   const [events, { timesFor }] = await Promise.all([
-    db
+    from
       .select({ event: clubEvents, clubName: clubData.clubName })
       .from(clubEvents)
       .innerJoin(clubData, eq(clubData.clubId, clubEvents.clubId))
       .where(and(inArray(clubEvents.eventId, eventIds), eq(clubData.isDeleted, false)))
       .orderBy(asc(clubEvents.date), asc(clubEvents.eventId)),
-    timesAndGroups(eventIds),
+    timesAndGroups(eventIds, from),
   ]);
 
   // An event assigned to several of the student's groups is still one event, naming each group
@@ -623,6 +671,7 @@ const getEventsFor = async (studentId: number): Promise<MyEvent[]> => {
       times: timesFor(event.eventId),
       groupNames: (groupsByEvent.get(event.eventId) ?? []).sort((a, b) => a.localeCompare(b)),
       attendance: row ? toAttendance(row) : null,
+      source,
     };
   });
 };
